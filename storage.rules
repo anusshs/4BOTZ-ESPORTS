@@ -1,0 +1,40 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'anusshs5@gmail.com';
+    }
+
+    function isAllowedImage() {
+      return request.resource != null
+        && request.resource.size > 0
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|jpg|png|webp)');
+    }
+
+    // Default deny
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+
+    // Public tournament, scrim, match, announcement, result, and site branding assets
+    match /public/{category}/{fileName} {
+      allow read: if true;
+      allow create, update: if isVerifiedAdmin() && isAllowedImage();
+      allow delete: if isVerifiedAdmin();
+    }
+
+    // Admin-only unpublished staging uploads
+    match /private/{category}/{fileName} {
+      allow read: if isVerifiedAdmin();
+      allow create, update: if isVerifiedAdmin() && isAllowedImage();
+      allow delete: if isVerifiedAdmin();
+    }
+  }
+}

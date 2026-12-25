@@ -1,0 +1,6 @@
+{
+  "name": "4B ESPORTS",
+  "description": "Competitive Free Fire MAX tournament, daily scrims, paid scrims, match schedules, results, and secure room management platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

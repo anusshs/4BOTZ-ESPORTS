@@ -1,0 +1,275 @@
+import type {
+  AnnouncementItem,
+  FreeScrimItem,
+  MatchItem,
+  PaidScrimItem,
+  PlayerLeaderboardEntry,
+  ResultItem,
+  RoomDetailItem,
+  TournamentItem,
+  WebsiteSettings,
+} from '../types/esports';
+import { addDaysIST, getTodayIST } from '../utils/esportsUtils';
+
+export const BRAND_ASSETS = {
+  heroBanner: '/src/assets/images/hero_esports_arena_1797744221021.jpg',
+  freeScrimsEsports: '/src/assets/images/free_scrims_esports_1797745889948.jpg',
+  paidScrimsEsports: '/src/assets/images/paid_scrims_esports_1797745891370.jpg',
+  bermudaPoster: '/src/assets/images/map_bermuda_poster_1797744222281.jpg',
+  purgatoryPoster: '/src/assets/images/map_purgatory_poster_1797744221125.jpg',
+  tournamentTrophy: '/src/assets/images/tournament_trophy_banner_1797744221215.jpg',
+  logoMark: '/assets/aistudio/logo_4_botz_8cf906af.jpeg',
+} as const;
+
+export const DEFAULT_SITE_SETTINGS: WebsiteSettings = {
+  id: 'default',
+  brandName: '4B ESPORTS',
+  tagline: 'COMPETE. DOMINATE. CONQUER.',
+  logoUrl: BRAND_ASSETS.logoMark,
+  bannerUrl: BRAND_ASSETS.heroBanner,
+  liveStatusText: 'Season 4 Scrims & Custom Lobbies Open',
+  contactEmail: '',
+  whatsappNumber: '',
+  instagramUrl: '',
+  youtubeUrl: '',
+  discordUrl: '',
+  twitterUrl: '',
+  footerNotice: '4B ESPORTS — Competitive Free Fire MAX Tournament Management Platform.',
+};
+
+export function buildDemoSeedPack(ownerId: string): {
+  matches: Omit<MatchItem, 'createdAt' | 'updatedAt'>[];
+  freeScrims: Omit<FreeScrimItem, 'createdAt' | 'updatedAt'>[];
+  paidScrims: Omit<PaidScrimItem, 'createdAt' | 'updatedAt'>[];
+  roomDetails: Omit<RoomDetailItem, 'createdAt' | 'updatedAt'>[];
+  tournaments: Omit<TournamentItem, 'createdAt' | 'updatedAt'>[];
+  announcements: Omit<AnnouncementItem, 'createdAt' | 'updatedAt'>[];
+  results: Omit<ResultItem, 'createdAt' | 'updatedAt'>[];
+  playerLeaderboard: Omit<PlayerLeaderboardEntry, 'createdAt' | 'updatedAt'>[];
+} {
+  const today = getTodayIST();
+  const tomorrow = addDaysIST(today, 1);
+  const inTwoDays = addDaysIST(today, 2);
+  const futureRelease = new Date(Date.now() + 45 * 60 * 1000).toISOString();
+  const futureExpiry = new Date(Date.now() + 12 * 60 * 60 * 1000).toISOString();
+
+  return {
+    matches: [
+      {
+        id: 'demo-match-1',
+        title: '[DEMO] Daily Squad Scrim — Lobby A',
+        date: today,
+        time: '20:00',
+        map: 'Bermuda',
+        matchNumber: 'M1',
+        matchType: 'Free Scrim',
+        format: 'Squad',
+        status: 'Upcoming',
+        published: true,
+        isDemo: true,
+        imageUrls: [BRAND_ASSETS.freeScrimsEsports],
+        ownerId,
+      },
+      {
+        id: 'demo-match-2',
+        title: '[DEMO] Evening Paid Lobby — Purgatory Showdown',
+        date: today,
+        time: '21:30',
+        map: 'Purgatory',
+        matchNumber: 'M2',
+        matchType: 'Paid Scrim',
+        format: 'Squad',
+        status: 'Live',
+        published: true,
+        isDemo: true,
+        imageUrls: [BRAND_ASSETS.paidScrimsEsports],
+        ownerId,
+      },
+      {
+        id: 'demo-match-3',
+        title: '[DEMO] 4B Clash Series — Qualifier 1',
+        date: tomorrow,
+        time: '19:00',
+        map: 'Bermuda Remastered',
+        matchNumber: 'Q1',
+        matchType: 'Tournament',
+        format: 'Squad',
+        status: 'Upcoming',
+        published: true,
+        isDemo: true,
+        tournamentId: 'demo-tourney-1',
+        imageUrls: [BRAND_ASSETS.tournamentTrophy],
+        ownerId,
+      },
+    ],
+    freeScrims: [
+      {
+        id: 'demo-free-scrim-1',
+        title: '[DEMO] 4B Daily Free Practice Lobby',
+        date: today,
+        time: '18:30',
+        slots: 48,
+        map: 'Bermuda',
+        format: 'Squad',
+        registrationInstructions:
+          'Demo entry: Share your squad tag and 4 player UIDs 30 minutes before lobby lock.',
+        status: 'Open',
+        published: true,
+        isDemo: true,
+        imageUrls: [BRAND_ASSETS.freeScrimsEsports],
+        ownerId,
+      },
+    ],
+    paidScrims: [
+      {
+        id: 'demo-paid-scrim-1',
+        title: '[DEMO] 4B Night Prize Lobby',
+        date: today,
+        time: '21:30',
+        entryFee: '₹100 / Squad',
+        prizePool: '₹1,000',
+        prizeDistribution: '1st: ₹500 · 2nd: ₹300 · 3rd: ₹200',
+        slots: 12,
+        map: 'Purgatory',
+        format: 'Squad',
+        paymentInstructions:
+          'Demo payment guide: Admin publishes official verification contact before slots lock. Never share OTPs or PINs.',
+        registrationStatus: 'Open',
+        published: true,
+        isDemo: true,
+        imageUrls: [BRAND_ASSETS.paidScrimsEsports],
+        ownerId,
+      },
+    ],
+    roomDetails: [
+      {
+        id: 'demo-room-upcoming',
+        matchName: '[DEMO] Daily Squad Scrim — Lobby A',
+        matchId: 'demo-match-1',
+        matchDate: today,
+        roomOpenTime: '19:45',
+        matchStartTime: '20:00',
+        releaseAtIso: futureRelease,
+        expiresAtIso: futureExpiry,
+        roomId: '4800192',
+        roomPassword: 'DEMO',
+        map: 'Bermuda',
+        status: 'Scheduled',
+        published: true,
+        archived: false,
+        autoArchive: true,
+        isDemo: true,
+        ownerId,
+      },
+    ],
+    tournaments: [
+      {
+        id: 'demo-tourney-1',
+        name: '[DEMO] 4B Winter Supremacy Cup',
+        date: inTwoDays,
+        endDate: addDaysIST(inTwoDays, 2),
+        registrationDeadline: `${tomorrow} 18:00 IST`,
+        entryFee: '₹200 / Squad',
+        prizePool: '₹10,000',
+        format: 'Squad · 6 Matches · Point System',
+        status: 'Upcoming',
+        rules:
+          '1. Mobile devices only — no emulators or triggers.\n2. All squad members must join the custom room 10 minutes before start.\n3. Teaming, hacking, or bug exploitation results in immediate disqualification.\n4. Official match screenshots are required for dispute review.',
+        eligibility: 'Indian server Free Fire MAX accounts, Level 40+ recommended.',
+        scheduleNotes: 'Day 1: Qualifiers (Bermuda / Purgatory)\nDay 2: Finals (6 matches full rotation)',
+        posterUrl: BRAND_ASSETS.tournamentTrophy,
+        galleryUrls: [BRAND_ASSETS.heroBanner, BRAND_ASSETS.bermudaPoster],
+        pointsTable: [
+          { rank: 1, teamName: 'DEMO · Redline Squad', matchesPlayed: 2, booyahs: 1, placementPts: 21, killPts: 18, totalPts: 39 },
+          { rank: 2, teamName: 'DEMO · Ember Vanguard', matchesPlayed: 2, booyahs: 1, placementPts: 17, killPts: 15, totalPts: 32 },
+          { rank: 3, teamName: 'DEMO · Obsidian Force', matchesPlayed: 2, booyahs: 0, placementPts: 14, killPts: 12, totalPts: 26 },
+        ],
+        published: true,
+        isDemo: true,
+        ownerId,
+      },
+    ],
+    announcements: [
+      {
+        id: 'demo-ann-1',
+        title: '[DEMO] Season 4 Scrim Rules & Fair Play Update',
+        body: 'This is a sample announcement loaded for preview. Edit or delete it anytime from the Admin Dashboard once your live season schedule is ready.',
+        category: 'Rules',
+        pinned: true,
+        imageUrl: BRAND_ASSETS.heroBanner,
+        published: true,
+        isDemo: true,
+        ownerId,
+      },
+    ],
+    results: [
+      {
+        id: 'demo-result-1',
+        matchTitle: '[DEMO] Night Warmup Scrim — Lobby 1',
+        date: today,
+        map: 'Bermuda',
+        matchType: 'Free Scrim',
+        winnerTeam: 'DEMO · Redline Squad',
+        winnerKills: 11,
+        mvpPlayer: 'DEMO_Striker',
+        notes: 'Sample match result demonstrating the points breakdown and gallery format.',
+        rankings: [
+          { rank: 1, teamName: 'DEMO · Redline Squad', kills: 11, placementPts: 12, totalPts: 23 },
+          { rank: 2, teamName: 'DEMO · Ember Vanguard', kills: 7, placementPts: 9, totalPts: 16 },
+          { rank: 3, teamName: 'DEMO · Obsidian Force', kills: 6, placementPts: 8, totalPts: 14 },
+        ],
+        screenshotUrls: [BRAND_ASSETS.bermudaPoster],
+        published: true,
+        isDemo: true,
+        ownerId,
+      },
+    ],
+    playerLeaderboard: [
+      {
+        id: 'demo-player-1',
+        playerName: 'DEMO_Striker',
+        inGameUid: '1045928371',
+        teamName: 'DEMO · Redline Squad',
+        role: 'Rusher',
+        matchesPlayed: 12,
+        kills: 54,
+        booyahs: 4,
+        mvpCount: 3,
+        points: 186,
+        published: true,
+        isDemo: true,
+        ownerId,
+      },
+      {
+        id: 'demo-player-2',
+        playerName: 'DEMO_Vortex',
+        inGameUid: '1098412234',
+        teamName: 'DEMO · Ember Vanguard',
+        role: 'IGL',
+        matchesPlayed: 12,
+        kills: 41,
+        booyahs: 3,
+        mvpCount: 2,
+        points: 158,
+        published: true,
+        isDemo: true,
+        ownerId,
+      },
+      {
+        id: 'demo-player-3',
+        playerName: 'DEMO_Shadow',
+        inGameUid: '1122039481',
+        teamName: 'DEMO · Obsidian Force',
+        role: 'Sniper',
+        matchesPlayed: 10,
+        kills: 35,
+        booyahs: 2,
+        mvpCount: 1,
+        points: 132,
+        published: true,
+        isDemo: true,
+        ownerId,
+      },
+    ],
+  };
+}

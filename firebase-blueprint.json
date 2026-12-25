@@ -1,0 +1,339 @@
+{
+  "entities": {
+    "AdminRegistry": {
+      "title": "AdminRegistry",
+      "description": "Trusted single-admin access registry documents keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["admin"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated user profile document. Never publicly readable.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 200 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["viewer", "admin"] },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "Match": {
+      "title": "Match",
+      "description": "Scheduled Free Fire MAX match entry displayed across Today, Upcoming, and Schedule views.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "time": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^\\d{2}:\\d{2}$" },
+        "map": { "type": "string", "enum": ["Bermuda", "Bermuda Remastered", "Purgatory", "Kalahari", "Alpine", "NeXTerra"] },
+        "matchNumber": { "type": "string", "minLength": 1, "maxLength": 20 },
+        "matchType": { "type": "string", "enum": ["Free Scrim", "Paid Scrim", "Tournament", "Custom"] },
+        "format": { "type": "string", "enum": ["Solo", "Duo", "Squad"] },
+        "status": { "type": "string", "enum": ["Upcoming", "Live", "Completed"] },
+        "published": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "resultSummary": { "type": "string", "maxLength": 500 },
+        "winnerTeam": { "type": "string", "maxLength": 100 },
+        "imageUrls": { "type": "array", "description": "Bounded up to 6 image URLs" },
+        "tournamentId": { "type": "string", "maxLength": 128 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "date", "time", "map", "matchNumber", "matchType", "format", "status", "published", "isDemo", "ownerId", "createdAt", "updatedAt"]
+    },
+    "FreeScrim": {
+      "title": "FreeScrim",
+      "description": "Daily free scrim listing with schedule, slots, format, and registration instructions.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "time": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^\\d{2}:\\d{2}$" },
+        "slots": { "type": "number" },
+        "map": { "type": "string", "enum": ["Bermuda", "Bermuda Remastered", "Purgatory", "Kalahari", "Alpine", "NeXTerra"] },
+        "format": { "type": "string", "enum": ["Solo", "Duo", "Squad"] },
+        "registrationInstructions": { "type": "string", "maxLength": 1500 },
+        "registrationLink": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["Open", "Live", "Full", "Completed", "Closed"] },
+        "published": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "imageUrls": { "type": "array", "description": "Bounded up to 6 poster URLs" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "date", "time", "slots", "map", "format", "registrationInstructions", "status", "published", "isDemo", "ownerId", "createdAt", "updatedAt"]
+    },
+    "PaidScrim": {
+      "title": "PaidScrim",
+      "description": "Paid scrim schedule with entry fee, prize pool, distribution, and payment instructions (no payment credentials stored).",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "time": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^\\d{2}:\\d{2}$" },
+        "entryFee": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "prizePool": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "prizeDistribution": { "type": "string", "maxLength": 1000 },
+        "slots": { "type": "number" },
+        "map": { "type": "string", "enum": ["Bermuda", "Bermuda Remastered", "Purgatory", "Kalahari", "Alpine", "NeXTerra"] },
+        "format": { "type": "string", "enum": ["Solo", "Duo", "Squad"] },
+        "paymentInstructions": { "type": "string", "maxLength": 1500 },
+        "registrationLink": { "type": "string", "maxLength": 500 },
+        "registrationStatus": { "type": "string", "enum": ["Open", "Full", "Closed"] },
+        "published": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "imageUrls": { "type": "array", "description": "Bounded up to 6 poster URLs" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "date", "time", "entryFee", "prizePool", "slots", "map", "format", "paymentInstructions", "registrationStatus", "published", "isDemo", "ownerId", "createdAt", "updatedAt"]
+    },
+    "RoomDetail": {
+      "title": "RoomDetail",
+      "description": "Sensitive room ID and password details. Public read is strictly blocked unless published == true and archived == false.",
+      "type": "object",
+      "properties": {
+        "matchName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "matchId": { "type": "string", "maxLength": 128 },
+        "matchDate": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "roomOpenTime": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^\\d{2}:\\d{2}$" },
+        "matchStartTime": { "type": "string", "minLength": 5, "maxLength": 5, "pattern": "^\\d{2}:\\d{2}$" },
+        "releaseAtIso": { "type": "string", "maxLength": 40 },
+        "expiresAtIso": { "type": "string", "maxLength": 40 },
+        "roomId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "roomPassword": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "map": { "type": "string", "enum": ["Bermuda", "Bermuda Remastered", "Purgatory", "Kalahari", "Alpine", "NeXTerra"] },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "status": { "type": "string", "enum": ["Scheduled", "Released", "Live", "Completed", "Archived"] },
+        "published": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "autoArchive": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["matchName", "matchDate", "roomOpenTime", "matchStartTime", "roomId", "roomPassword", "map", "status", "published", "archived", "autoArchive", "isDemo", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Tournament": {
+      "title": "Tournament",
+      "description": "Esports tournament with rules, prize pool, schedules, eligibility, points table, and winners.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "endDate": { "type": "string", "maxLength": 10 },
+        "registrationDeadline": { "type": "string", "maxLength": 40 },
+        "entryFee": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "prizePool": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "format": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["Upcoming", "Ongoing", "Completed"] },
+        "rules": { "type": "string", "maxLength": 4000 },
+        "eligibility": { "type": "string", "maxLength": 1500 },
+        "registrationLink": { "type": "string", "maxLength": 500 },
+        "scheduleNotes": { "type": "string", "maxLength": 2000 },
+        "winnerTeam": { "type": "string", "maxLength": 120 },
+        "runnerUpTeam": { "type": "string", "maxLength": 120 },
+        "posterUrl": { "type": "string", "maxLength": 1000 },
+        "galleryUrls": { "type": "array", "description": "Bounded up to 8 gallery URLs" },
+        "pointsTable": { "type": "array", "description": "Bounded up to 24 team rows" },
+        "published": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "date", "entryFee", "prizePool", "format", "status", "rules", "eligibility", "published", "isDemo", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Announcement": {
+      "title": "Announcement",
+      "description": "Public announcement posted by the 4B ESPORTS administrator.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "body": { "type": "string", "minLength": 2, "maxLength": 2500 },
+        "category": { "type": "string", "enum": ["General", "Tournament", "Scrims", "Rules", "Urgent"] },
+        "pinned": { "type": "boolean" },
+        "publishAt": { "type": "string", "maxLength": 40 },
+        "imageUrl": { "type": "string", "maxLength": 1000 },
+        "published": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "body", "category", "pinned", "published", "isDemo", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Result": {
+      "title": "Result",
+      "description": "Completed match result with rankings, kill/placement points, and uploaded screenshot gallery.",
+      "type": "object",
+      "properties": {
+        "matchTitle": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "matchId": { "type": "string", "maxLength": 128 },
+        "tournamentId": { "type": "string", "maxLength": 128 },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "map": { "type": "string", "enum": ["Bermuda", "Bermuda Remastered", "Purgatory", "Kalahari", "Alpine", "NeXTerra"] },
+        "matchType": { "type": "string", "enum": ["Free Scrim", "Paid Scrim", "Tournament", "Custom"] },
+        "winnerTeam": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "winnerKills": { "type": "number" },
+        "mvpPlayer": { "type": "string", "maxLength": 100 },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "rankings": { "type": "array", "description": "Bounded up to 16 team rows" },
+        "screenshotUrls": { "type": "array", "description": "Bounded up to 6 screenshot URLs" },
+        "published": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["matchTitle", "date", "map", "matchType", "winnerTeam", "published", "isDemo", "ownerId", "createdAt", "updatedAt"]
+    },
+    "MediaItem": {
+      "title": "MediaItem",
+      "description": "Uploaded image metadata organized by match or tournament in Firebase Storage.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "description": { "type": "string", "maxLength": 400 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 1200 },
+        "storagePath": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "category": { "type": "string", "enum": ["Poster", "Screenshot", "Result", "Banner", "Announcement", "Logo"] },
+        "linkedEntityType": { "type": "string", "enum": ["match", "tournament", "scrim", "announcement", "site"] },
+        "linkedEntityId": { "type": "string", "maxLength": 128 },
+        "contentType": { "type": "string", "maxLength": 60 },
+        "sizeBytes": { "type": "number" },
+        "published": { "type": "boolean" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "url", "storagePath", "category", "linkedEntityType", "contentType", "sizeBytes", "published", "ownerId", "createdAt"]
+    },
+    "WebsiteSettings": {
+      "title": "WebsiteSettings",
+      "description": "Public brand, banner, contact, and social link settings for 4B ESPORTS.",
+      "type": "object",
+      "properties": {
+        "brandName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "tagline": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "logoUrl": { "type": "string", "maxLength": 1000 },
+        "bannerUrl": { "type": "string", "maxLength": 1000 },
+        "liveStatusText": { "type": "string", "maxLength": 120 },
+        "contactEmail": { "type": "string", "maxLength": 200 },
+        "whatsappNumber": { "type": "string", "maxLength": 30 },
+        "instagramUrl": { "type": "string", "maxLength": 500 },
+        "youtubeUrl": { "type": "string", "maxLength": 500 },
+        "discordUrl": { "type": "string", "maxLength": 500 },
+        "twitterUrl": { "type": "string", "maxLength": 500 },
+        "footerNotice": { "type": "string", "maxLength": 300 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["brandName", "tagline", "updatedAt"]
+    },
+    "ImageAsset": {
+      "title": "ImageAsset",
+      "description": "Compressed uploaded image payload stored in Firestore as an automatic fallback when Firebase Storage is unavailable.",
+      "type": "object",
+      "properties": {
+        "dataUrl": { "type": "string", "minLength": 30, "maxLength": 750000 },
+        "contentType": { "type": "string", "enum": ["image/jpeg", "image/jpg", "image/png", "image/webp"] },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "sizeBytes": { "type": "number" },
+        "published": { "type": "boolean" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["dataUrl", "contentType", "width", "height", "sizeBytes", "published", "ownerId", "createdAt"]
+    },
+    "PlayerLeaderboardEntry": {
+      "title": "PlayerLeaderboardEntry",
+      "description": "Individual Free Fire MAX player statistics and ranking managed by the administrator.",
+      "type": "object",
+      "properties": {
+        "playerName": { "type": "string", "minLength": 2, "maxLength": 60 },
+        "inGameUid": { "type": "string", "maxLength": 32 },
+        "teamName": { "type": "string", "maxLength": 80 },
+        "role": { "type": "string", "enum": ["Rusher", "IGL", "Sniper", "Support", "All-Rounder"] },
+        "matchesPlayed": { "type": "number" },
+        "kills": { "type": "number" },
+        "booyahs": { "type": "number" },
+        "mvpCount": { "type": "number" },
+        "points": { "type": "number" },
+        "avatarUrl": { "type": "string", "maxLength": 1000 },
+        "published": { "type": "boolean" },
+        "isDemo": { "type": "boolean" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["playerName", "matchesPlayed", "kills", "booyahs", "mvpCount", "points", "published", "isDemo", "ownerId", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRegistry" },
+      "description": "Trusted admin role documents."
+    },
+    "/users/{uid}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Authenticated user profile documents."
+    },
+    "/matches/{matchId}": {
+      "schema": { "$ref": "#/entities/Match" },
+      "description": "Free Fire MAX matches scheduled across daily and weekly calendars."
+    },
+    "/freeScrims/{scrimId}": {
+      "schema": { "$ref": "#/entities/FreeScrim" },
+      "description": "Daily free scrims."
+    },
+    "/paidScrims/{scrimId}": {
+      "schema": { "$ref": "#/entities/PaidScrim" },
+      "description": "Paid scrims with fee and prize pool metadata."
+    },
+    "/roomDetails/{roomId}": {
+      "schema": { "$ref": "#/entities/RoomDetail" },
+      "description": "Match room ID and password credentials."
+    },
+    "/tournaments/{tournamentId}": {
+      "schema": { "$ref": "#/entities/Tournament" },
+      "description": "Championship and community tournaments."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/Announcement" },
+      "description": "Platform announcements."
+    },
+    "/results/{resultId}": {
+      "schema": { "$ref": "#/entities/Result" },
+      "description": "Completed match results and screenshots."
+    },
+    "/mediaItems/{mediaId}": {
+      "schema": { "$ref": "#/entities/MediaItem" },
+      "description": "Uploaded media library items organized by match and tournament."
+    },
+    "/websiteSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/WebsiteSettings" },
+      "description": "Public website configuration."
+    },
+    "/imageAssets/{assetId}": {
+      "schema": { "$ref": "#/entities/ImageAsset" },
+      "description": "Compressed uploaded image assets referenced via fs-img:// tokens."
+    },
+    "/playerLeaderboard/{playerId}": {
+      "schema": { "$ref": "#/entities/PlayerLeaderboardEntry" },
+      "description": "Individual player rankings and stats managed by the administrator."
+    }
+  }
+}
