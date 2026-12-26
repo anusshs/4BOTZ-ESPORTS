@@ -2,7 +2,6 @@ import { useMemo, useState } from 'react';
 import { ArrowRight, Image as ImageIcon, Search, Trophy, User } from 'lucide-react';
 import { useEsportsData } from '../context/EsportsDataContext';
 import {
-  buildLeaderboardFromResults,
   formatFourBotzPosition,
   formatISTDate,
   matchesMapFilter,
@@ -64,11 +63,6 @@ export function ResultsPage({ onOpenDetail }: ResultsPageProps) {
       return true;
     });
   }, [publishedResults, search, mapFilter]);
-
-  const leaderboard = useMemo(
-    () => buildLeaderboardFromResults(publishedResults),
-    [publishedResults]
-  );
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-14">
@@ -236,53 +230,6 @@ export function ResultsPage({ onOpenDetail }: ResultsPageProps) {
         )}
       </section>
 
-      {/* Team Leaderboard */}
-      <section>
-        <SectionHeading
-          title="Team Standings"
-          subtitle="Aggregated across all published match results"
-        />
-        {loading ? (
-          <div className="h-44 rounded-lg bg-[#111114] border border-white/8 animate-pulse" />
-        ) : leaderboard.length === 0 ? (
-          <EmptyState
-            title="Leaderboard Not Populated Yet"
-            description="Once the administrator posts match results with team rankings, overall standings will calculate here automatically."
-          />
-        ) : (
-          <div className="overflow-x-auto border border-white/8 rounded-lg bg-[#111114]">
-            <table className="w-full text-left border-collapse min-w-[600px]">
-              <thead>
-                <tr className="border-b border-white/8 text-xs font-mono uppercase tracking-wider text-zinc-500">
-                  <th className="py-3 px-4">Rank</th>
-                  <th className="py-3 px-4">Team</th>
-                  <th className="py-3 px-4 text-right">Matches</th>
-                  <th className="py-3 px-4 text-right">Booyahs</th>
-                  <th className="py-3 px-4 text-right">Placement Pts</th>
-                  <th className="py-3 px-4 text-right">Kill Pts</th>
-                  <th className="py-3 px-4 text-right">Total Pts</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/6 text-sm">
-                {leaderboard.map((row) => (
-                  <tr key={row.teamName} className="hover:bg-white/[0.025]">
-                    <td className="py-3 px-4 font-mono font-semibold text-orange-400">
-                      #{row.rank}
-                    </td>
-                    <td className="py-3 px-4 font-medium text-white">{row.teamName}</td>
-                    <td className="py-3 px-4 text-right font-mono text-zinc-400">{row.matchesPlayed}</td>
-                    <td className="py-3 px-4 text-right font-mono text-emerald-400">{row.booyahs}</td>
-                    <td className="py-3 px-4 text-right font-mono text-zinc-300">{row.placementPts}</td>
-                    <td className="py-3 px-4 text-right font-mono text-zinc-300">{row.killPts}</td>
-                    <td className="py-3 px-4 text-right font-mono font-bold text-white">{row.totalPts}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
-
       {/* Match Result Gallery */}
       <section className="space-y-6">
         <SectionHeading
@@ -392,37 +339,6 @@ export function ResultsPage({ onOpenDetail }: ResultsPageProps) {
                       )}
                     </div>
                   </div>
-
-                  {res.rankings && res.rankings.length > 0 && (
-                    <div className="border-t border-white/8 pt-3 overflow-x-auto">
-                      <table className="w-full text-xs">
-                        <thead>
-                          <tr className="text-zinc-500 font-mono uppercase">
-                            <th className="py-1.5 text-left">#</th>
-                            <th className="py-1.5 text-left">Team</th>
-                            <th className="py-1.5 text-right">Booyah</th>
-                            <th className="py-1.5 text-right">Kills</th>
-                            <th className="py-1.5 text-right">Pos Pts</th>
-                            <th className="py-1.5 text-right">Total</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-white/5">
-                          {res.rankings.map((row) => (
-                            <tr key={`${row.rank}-${row.teamName}`}>
-                              <td className="py-1.5 font-mono text-zinc-400">{row.rank}</td>
-                              <td className="py-1.5 text-zinc-200 font-medium">{row.teamName}</td>
-                              <td className="py-1.5 text-right font-mono text-emerald-400">
-                                {typeof row.booyahs === 'number' ? row.booyahs : row.rank === 1 ? 1 : 0}
-                              </td>
-                              <td className="py-1.5 text-right font-mono text-zinc-400">{row.kills}</td>
-                              <td className="py-1.5 text-right font-mono text-zinc-400">{row.placementPts}</td>
-                              <td className="py-1.5 text-right font-mono font-semibold text-white">{row.totalPts}</td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
 
                   {res.notes && (
                     <p className="text-xs text-zinc-400 border-t border-white/8 pt-3 line-clamp-2">{res.notes}</p>

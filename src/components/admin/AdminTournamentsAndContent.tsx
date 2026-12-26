@@ -19,7 +19,6 @@ import {
   type AnnouncementItem,
   type MatchType,
   type PointsTableRow,
-  type RankingRow,
   type ResultItem,
   type TournamentItem,
   type TournamentStatus,
@@ -538,14 +537,10 @@ export function AdminResultsManager({
   });
 
   const [form, setForm] = useState(emptyResultForm);
-  const [rankings, setRankings] = useState<RankingRow[]>([
-    { rank: 1, teamName: '', kills: 0, placementPts: 12, booyahs: 1, totalPts: 12 },
-  ]);
 
   const resetForm = () => {
     setEditingId(null);
     setForm(emptyResultForm());
-    setRankings([{ rank: 1, teamName: '', kills: 0, placementPts: 12, booyahs: 1, totalPts: 12 }]);
   };
 
   const startEdit = (r: ResultItem) => {
@@ -566,20 +561,6 @@ export function AdminResultsManager({
       published: r.published,
       isDemo: r.isDemo,
     });
-    if (r.rankings && r.rankings.length > 0) {
-      setRankings(
-        r.rankings.map((row) => ({
-          rank: row.rank,
-          teamName: row.teamName,
-          kills: row.kills,
-          placementPts: row.placementPts,
-          booyahs: typeof row.booyahs === 'number' ? row.booyahs : row.rank === 1 ? 1 : 0,
-          totalPts: row.totalPts,
-        }))
-      );
-    } else {
-      setRankings([{ rank: 1, teamName: '', kills: 0, placementPts: 12, booyahs: 1, totalPts: 12 }]);
-    }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -597,25 +578,6 @@ export function AdminResultsManager({
         .map((u) => sanitizeExternalUrl(u))
         .filter((u): u is string => Boolean(u))
         .slice(0, 6);
-      const validRows: RankingRow[] = rankings
-        .filter((r) => r.teamName.trim())
-        .slice(0, 16)
-        .map((r) => {
-          const kills = Math.min(100, Math.max(0, Number(r.kills) || 0));
-          const pos = Math.min(500, Math.max(0, Number(r.placementPts) || 0));
-          const booyahs = Math.min(
-            100,
-            Math.max(0, typeof r.booyahs === 'number' ? r.booyahs : r.rank === 1 ? 1 : 0)
-          );
-          return {
-            rank: Math.min(24, Math.max(1, Number(r.rank) || 1)),
-            teamName: r.teamName.trim().slice(0, 80),
-            kills,
-            placementPts: pos,
-            booyahs,
-            totalPts: pos + kills,
-          };
-        });
 
       const removeFields: string[] = [];
       const parsedTeamPlacement =
@@ -642,7 +604,6 @@ export function AdminResultsManager({
         winnerKills: Math.min(100, Math.max(0, Number(form.winnerKills) || 0)),
         mvpPlayer: form.mvpPlayer.trim() || '',
         notes: form.notes.trim() || '',
-        rankings: validRows,
         screenshotUrls: validShots,
         published: form.published,
         isDemo: form.isDemo,
@@ -764,167 +725,6 @@ export function AdminResultsManager({
             linkedEntityType="match"
             linkedEntityId={editingId || undefined}
           />
-        </div>
-
-        <div className="space-y-3 pt-2 border-t border-white/8">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <span className="text-xs font-semibold uppercase tracking-wider text-zinc-300 block">
-                Team Leaderboard Rankings
-              </span>
-              <span className="text-[11px] text-zinc-500">
-                Position points &amp; Booyah auto-fill from rank and can be customized per team.
-              </span>
-            </div>
-            <button
-              type="button"
-              onClick={() =>
-                setRankings((rows) => {
-                  if (rows.length >= 16) return rows;
-                  const nextRank = rows.length + 1;
-                  const pos = computeFreeFirePlacementPoints(nextRank);
-                  return [
-                    ...rows,
-                    {
-                      rank: nextRank,
-                      teamName: '',
-                      kills: 0,
-                      placementPts: pos,
-                      booyahs: nextRank === 1 ? 1 : 0,
-                      totalPts: pos,
-                    },
-                  ];
-                })
-              }
-              className="text-xs font-semibold text-orange-400 hover:text-orange-300 cursor-pointer"
-            >
-              + Add Team Row
-            </button>
-          </div>
-          <div className="hidden md:grid grid-cols-12 gap-2 text-[10px] font-mono uppercase text-zinc-500 px-1">
-            <span className="col-span-1">Rank</span>
-            <span className="col-span-4">Team Name</span>
-            <span className="col-span-1">Kills</span>
-            <span className="col-span-2">Position Pts</span>
-            <span className="col-span-2">Booyahs</span>
-            <span className="col-span-1 text-right">Total</span>
-            <span className="col-span-1" />
-          </div>
-          {rankings.map((row, idx) => {
-            const liveTotal = (Number(row.placementPts) || 0) + (Number(row.kills) || 0);
-            return (
-              <div key={idx} className="grid grid-cols-2 md:grid-cols-12 gap-2 items-center bg-[#0b0b0e]/60 md:bg-transparent p-2.5 md:p-0 rounded border border-white/6 md:border-0">
-                <input
-                  type="number"
-                  min={1}
-                  max={24}
-                  value={row.rank}
-                  onChange={(e) => {
-                    const r = Number(e.target.value) || 1;
-                    const autoPos = computeFreeFirePlacementPoints(r);
-                    setRankings((prev) =>
-                      prev.map((item, i) =>
-                        i === idx
-                          ? {
-                              ...item,
-                              rank: r,
-                              placementPts: autoPos,
-                              booyahs: r === 1 ? Math.max(1, item.booyahs ?? 0) : 0,
-                              totalPts: autoPos + (Number(item.kills) || 0),
-                            }
-                          : item
-                      )
-                    );
-                  }}
-                  aria-label={`Rank row ${idx + 1}`}
-                  className="md:col-span-1 px-2 py-1.5 bg-[#0b0b0e] border border-white/10 rounded text-xs font-mono text-white"
-                />
-                <input
-                  placeholder="Team name"
-                  value={row.teamName}
-                  onChange={(e) =>
-                    setRankings((prev) =>
-                      prev.map((item, i) => (i === idx ? { ...item, teamName: e.target.value } : item))
-                    )
-                  }
-                  aria-label={`Team name row ${idx + 1}`}
-                  className="md:col-span-4 px-2.5 py-1.5 bg-[#0b0b0e] border border-white/10 rounded text-xs text-white"
-                />
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  placeholder="Kills"
-                  value={row.kills}
-                  onChange={(e) => {
-                    const kills = Number(e.target.value) || 0;
-                    setRankings((prev) =>
-                      prev.map((item, i) =>
-                        i === idx
-                          ? { ...item, kills, totalPts: (Number(item.placementPts) || 0) + kills }
-                          : item
-                      )
-                    );
-                  }}
-                  aria-label={`Kills row ${idx + 1}`}
-                  className="md:col-span-1 px-2 py-1.5 bg-[#0b0b0e] border border-white/10 rounded text-xs font-mono text-white"
-                />
-                <input
-                  type="number"
-                  min={0}
-                  max={500}
-                  placeholder="Pos Pts"
-                  value={row.placementPts}
-                  onChange={(e) => {
-                    const pos = Number(e.target.value) || 0;
-                    setRankings((prev) =>
-                      prev.map((item, i) =>
-                        i === idx
-                          ? { ...item, placementPts: pos, totalPts: pos + (Number(item.kills) || 0) }
-                          : item
-                      )
-                    );
-                  }}
-                  aria-label={`Position points row ${idx + 1}`}
-                  className="md:col-span-2 px-2 py-1.5 bg-[#0b0b0e] border border-white/10 rounded text-xs font-mono text-white"
-                />
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  placeholder="Booyahs"
-                  value={row.booyahs ?? 0}
-                  onChange={(e) => {
-                    const booyahs = Math.max(0, Number(e.target.value) || 0);
-                    setRankings((prev) =>
-                      prev.map((item, i) => (i === idx ? { ...item, booyahs } : item))
-                    );
-                  }}
-                  aria-label={`Booyahs row ${idx + 1}`}
-                  className="md:col-span-2 px-2 py-1.5 bg-[#0b0b0e] border border-white/10 rounded text-xs font-mono text-emerald-400"
-                />
-                <span className="md:col-span-1 text-right font-mono text-xs font-bold text-orange-400">
-                  {liveTotal}
-                </span>
-                <div className="md:col-span-1 flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setRankings((prev) =>
-                        prev.length <= 1
-                          ? [{ rank: 1, teamName: '', kills: 0, placementPts: 12, booyahs: 1, totalPts: 12 }]
-                          : prev.filter((_, i) => i !== idx)
-                      )
-                    }
-                    aria-label={`Remove team row ${idx + 1}`}
-                    className="p-1.5 bg-zinc-900 hover:bg-red-600/20 border border-white/10 rounded text-red-400 cursor-pointer"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            );
-          })}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-4 pt-2">

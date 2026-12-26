@@ -812,44 +812,6 @@ export function DetailPage({
 
       <FullImageGallery urls={screenshots} altPrefix={result.matchTitle} onZoom={setLightboxUrl} title="Result Screenshots" />
 
-      {result.rankings && result.rankings.length > 0 && (
-        <section className="esports-card rounded-xl overflow-hidden">
-          <div className="p-5 border-b border-white/8">
-            <h2 className="font-display text-2xl font-bold uppercase text-white">
-              Match Standings
-            </h2>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm min-w-[520px]">
-              <thead>
-                <tr className="border-b border-white/8 text-xs text-zinc-500 font-mono uppercase">
-                  <th className="py-3 px-4">#</th>
-                  <th className="py-3 px-4">Team</th>
-                  <th className="py-3 px-4 text-right">Booyah</th>
-                  <th className="py-3 px-4 text-right">Kills</th>
-                  <th className="py-3 px-4 text-right">Position Pts</th>
-                  <th className="py-3 px-4 text-right">Total Pts</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-white/6">
-                {result.rankings.map((row) => (
-                  <tr key={`${row.rank}-${row.teamName}`}>
-                    <td className="py-3 px-4 font-mono text-zinc-400">{row.rank}</td>
-                    <td className="py-3 px-4 font-medium text-white">{row.teamName}</td>
-                    <td className="py-3 px-4 text-right font-mono text-emerald-400">
-                      {typeof row.booyahs === 'number' ? row.booyahs : row.rank === 1 ? 1 : 0}
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono text-zinc-300">{row.kills}</td>
-                    <td className="py-3 px-4 text-right font-mono text-zinc-300">{row.placementPts}</td>
-                    <td className="py-3 px-4 text-right font-mono font-bold text-white">{row.totalPts}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
-
       {result.notes && (
         <section className="esports-card rounded-xl p-6 space-y-2">
           <h2 className="font-display text-2xl font-bold uppercase text-white">Notes</h2>
