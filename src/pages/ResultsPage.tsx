@@ -71,9 +71,132 @@ export function ResultsPage({ onOpenDetail }: ResultsPageProps) {
           Results &amp; Leaderboard
         </h1>
         <p className="text-sm text-zinc-400 mt-2 max-w-2xl">
-          Verified match screenshots, 4BOTZ ESPORTS match positions, individual player rankings, and overall 4B ESPORTS standings.
+          Verified match screenshots, 4BOTZ ESPORTS match positions, and individual player role rankings.
         </p>
       </div>
+
+      {/* Match Result Gallery */}
+      <section className="space-y-6">
+        <SectionHeading
+          title="Match Result Gallery"
+          subtitle="Click any screenshot to inspect in full view"
+          action={
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="relative">
+                <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search lobby or position…"
+                  aria-label="Search results"
+                  className="pl-9 pr-3 py-2 bg-[#111114] border border-white/10 rounded-md text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-red-500"
+                />
+              </div>
+              <select
+                value={mapFilter}
+                onChange={(e) => setMapFilter(e.target.value)}
+                aria-label="Filter results by map"
+                className="px-3 py-2 bg-[#111114] border border-white/10 rounded-md text-sm text-zinc-200 focus:outline-none focus:border-red-500"
+              >
+                <option value="All">All Maps</option>
+                {FREE_FIRE_MAPS.map((m) => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+            </div>
+          }
+        />
+
+        {filtered.length === 0 ? (
+          <EmptyState
+            title="No Results Match Your Filter"
+            description="Completed match breakdowns and uploaded screenshots will appear here."
+          />
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {filtered.map((res) => (
+              <article
+                key={res.id}
+                role="button"
+                tabIndex={0}
+                onClick={(e) => {
+                  if ((e.target as HTMLElement).closest('a, button')) return;
+                  onOpenDetail('result', res.id);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onOpenDetail('result', res.id);
+                  }
+                }}
+                className="esports-card rounded-lg overflow-hidden flex flex-col cursor-pointer hover:border-orange-500/45 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+              >
+                {res.screenshotUrls && res.screenshotUrls.length > 0 && (
+                  <div className="grid grid-cols-2 gap-1 bg-black">
+                    {res.screenshotUrls.slice(0, 2).map((url, idx) => (
+                      <div
+                        key={`${url}-${idx}`}
+                        className={`${res.screenshotUrls!.length === 1 ? 'col-span-2' : ''} relative h-48 overflow-hidden group`}
+                      >
+                        <SafeImage
+                          src={url}
+                          alt={`${res.matchTitle} screenshot`}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <span className="absolute bottom-2 right-2 p-1.5 bg-black/70 text-white rounded opacity-0 group-hover:opacity-100 transition-opacity">
+                          <ImageIcon className="w-3.5 h-3.5" />
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="p-6 flex-1 flex flex-col gap-4">
+                  <div>
+                    <div className="flex items-center gap-2 text-xs font-mono text-zinc-400 mb-1.5">
+                      <span>{formatISTDate(res.date)}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{res.map}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{res.matchType}</span>
+                      <DemoMarker isDemo={res.isDemo} />
+                    </div>
+                    <h3 className="font-display text-2xl font-bold uppercase text-white">
+                      {res.matchTitle}
+                    </h3>
+                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+                      <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-400">
+                        <Trophy className="w-4 h-4" />
+                        4BOTZ ESPORTS: {formatFourBotzPosition(res) || 'Position not set'}
+                      </span>
+                      {typeof res.teamPlacementPts === 'number' && (
+                        <span className="text-xs font-mono text-zinc-300">{res.teamPlacementPts} Pos Pts</span>
+                      )}
+                      {typeof res.teamBooyahs === 'number' && res.teamBooyahs > 0 && (
+                        <span className="text-xs font-mono text-emerald-400">{res.teamBooyahs} Booyah{res.teamBooyahs === 1 ? '' : 's'}</span>
+                      )}
+                      {typeof res.winnerKills === 'number' && res.winnerKills > 0 && (
+                        <span className="text-xs font-mono text-zinc-300">{res.winnerKills} Kills</span>
+                      )}
+                      {res.mvpPlayer && (
+                        <span className="text-xs text-zinc-400">MVP: {res.mvpPlayer}</span>
+                      )}
+                    </div>
+                  </div>
+
+                  {res.notes && (
+                    <p className="text-xs text-zinc-400 border-t border-white/8 pt-3 line-clamp-2">{res.notes}</p>
+                  )}
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-400 mt-auto pt-3 border-t border-white/8">
+                    View Full Result &amp; Images <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Player Leaderboard */}
       <section className="space-y-6">
@@ -226,129 +349,6 @@ export function ResultsPage({ onOpenDetail }: ResultsPageProps) {
                 </tbody>
               </table>
             </div>
-          </div>
-        )}
-      </section>
-
-      {/* Match Result Gallery */}
-      <section className="space-y-6">
-        <SectionHeading
-          title="Match Result Gallery"
-          subtitle="Click any screenshot to inspect in full view"
-          action={
-            <div className="flex flex-wrap items-center gap-3">
-              <div className="relative">
-                <Search className="w-4 h-4 text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search lobby or position…"
-                  aria-label="Search results"
-                  className="pl-9 pr-3 py-2 bg-[#111114] border border-white/10 rounded-md text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-red-500"
-                />
-              </div>
-              <select
-                value={mapFilter}
-                onChange={(e) => setMapFilter(e.target.value)}
-                aria-label="Filter results by map"
-                className="px-3 py-2 bg-[#111114] border border-white/10 rounded-md text-sm text-zinc-200 focus:outline-none focus:border-red-500"
-              >
-                <option value="All">All Maps</option>
-                {FREE_FIRE_MAPS.map((m) => (
-                  <option key={m} value={m}>{m}</option>
-                ))}
-              </select>
-            </div>
-          }
-        />
-
-        {filtered.length === 0 ? (
-          <EmptyState
-            title="No Results Match Your Filter"
-            description="Completed match breakdowns and uploaded screenshots will appear here."
-          />
-        ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {filtered.map((res) => (
-              <article
-                key={res.id}
-                role="button"
-                tabIndex={0}
-                onClick={(e) => {
-                  if ((e.target as HTMLElement).closest('a, button')) return;
-                  onOpenDetail('result', res.id);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    onOpenDetail('result', res.id);
-                  }
-                }}
-                className="esports-card rounded-lg overflow-hidden flex flex-col cursor-pointer hover:border-orange-500/45 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
-              >
-                {res.screenshotUrls && res.screenshotUrls.length > 0 && (
-                  <div className="grid grid-cols-2 gap-1 bg-black">
-                    {res.screenshotUrls.slice(0, 2).map((url, idx) => (
-                      <div
-                        key={`${url}-${idx}`}
-                        className={`${res.screenshotUrls!.length === 1 ? 'col-span-2' : ''} relative h-48 overflow-hidden group`}
-                      >
-                        <SafeImage
-                          src={url}
-                          alt={`${res.matchTitle} screenshot`}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        />
-                        <span className="absolute bottom-2 right-2 p-1.5 bg-black/70 text-white rounded opacity-0 group-hover:opacity-100 transition-opacity">
-                          <ImageIcon className="w-3.5 h-3.5" />
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <div className="p-6 flex-1 flex flex-col gap-4">
-                  <div>
-                    <div className="flex items-center gap-2 text-xs font-mono text-zinc-400 mb-1.5">
-                      <span>{formatISTDate(res.date)}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{res.map}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{res.matchType}</span>
-                      <DemoMarker isDemo={res.isDemo} />
-                    </div>
-                    <h3 className="font-display text-2xl font-bold uppercase text-white">
-                      {res.matchTitle}
-                    </h3>
-                    <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-400">
-                        <Trophy className="w-4 h-4" />
-                        4BOTZ ESPORTS: {formatFourBotzPosition(res) || 'Position not set'}
-                      </span>
-                      {typeof res.teamPlacementPts === 'number' && (
-                        <span className="text-xs font-mono text-zinc-300">{res.teamPlacementPts} Pos Pts</span>
-                      )}
-                      {typeof res.teamBooyahs === 'number' && res.teamBooyahs > 0 && (
-                        <span className="text-xs font-mono text-emerald-400">{res.teamBooyahs} Booyah{res.teamBooyahs === 1 ? '' : 's'}</span>
-                      )}
-                      {typeof res.winnerKills === 'number' && res.winnerKills > 0 && (
-                        <span className="text-xs font-mono text-zinc-300">{res.winnerKills} Kills</span>
-                      )}
-                      {res.mvpPlayer && (
-                        <span className="text-xs text-zinc-400">MVP: {res.mvpPlayer}</span>
-                      )}
-                    </div>
-                  </div>
-
-                  {res.notes && (
-                    <p className="text-xs text-zinc-400 border-t border-white/8 pt-3 line-clamp-2">{res.notes}</p>
-                  )}
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-400 mt-auto pt-3 border-t border-white/8">
-                    View Full Result &amp; Images <ArrowRight className="w-3.5 h-3.5" />
-                  </span>
-                </div>
-              </article>
-            ))}
           </div>
         )}
       </section>
