@@ -87,6 +87,7 @@ export function AdminMatchesAndSchedule({
       imageUrl: m.imageUrls?.[0] || '',
       tournamentId: m.tournamentId || '',
     });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const resetForm = (targetDate = today) => {
@@ -391,6 +392,17 @@ export function AdminMatchesAndSchedule({
                 <option key={t.id} value={t.id}>{t.name}</option>
               ))}
             </select>
+          </label>
+          <label className="md:col-span-2 lg:col-span-4 block space-y-1">
+            <span className="text-xs text-zinc-400">Result Summary / Notes (optional)</span>
+            <textarea
+              rows={2}
+              maxLength={500}
+              value={form.resultSummary}
+              onChange={(e) => setForm((f) => ({ ...f, resultSummary: e.target.value }))}
+              placeholder="Summary shown when match is completed or opened in detail view"
+              className="w-full px-3 py-2 bg-[#0b0b0e] border border-white/10 rounded text-sm text-white focus:outline-none focus:border-red-500"
+            />
           </label>
           <div className="md:col-span-2 lg:col-span-4">
             <ImageUploadField

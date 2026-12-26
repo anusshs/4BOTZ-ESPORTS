@@ -11,56 +11,92 @@ import { RoomsPage } from './pages/RoomsPage';
 import { TournamentsPage } from './pages/TournamentsPage';
 import { ResultsPage } from './pages/ResultsPage';
 import { AdminPage } from './pages/AdminPage';
-import type { PublicPage } from './types/esports';
-import { buildWhatsappHref } from './utils/esportsUtils';
+import { DetailPage } from './pages/DetailPage';
+import type { DetailKind, PublicPage } from './types/esports';
+import {
+  buildDetailHash,
+  buildWhatsappHref,
+  parseDetailHash,
+} from './utils/esportsUtils';
 
 const VALID_PAGES: PublicPage[] = ['home', 'scrims', 'rooms', 'tournaments', 'results', 'admin'];
 
-function readPageFromHash(): PublicPage {
+const DETAIL_PARENT_PAGE: Record<DetailKind, PublicPage> = {
+  match: 'home',
+  'free-scrim': 'scrims',
+  'paid-scrim': 'scrims',
+  room: 'rooms',
+  tournament: 'tournaments',
+  announcement: 'home',
+  result: 'results',
+};
+
+function readRouteFromHash(): {
+  page: PublicPage;
+  detail: { kind: DetailKind; id: string } | null;
+} {
+  const detail = parseDetailHash(window.location.hash);
+  if (detail) {
+    return { page: DETAIL_PARENT_PAGE[detail.kind], detail };
+  }
   const hash = window.location.hash.replace(/^#\/?/, '').split('?')[0].toLowerCase();
   if (VALID_PAGES.includes(hash as PublicPage)) {
-    return hash as PublicPage;
+    return { page: hash as PublicPage, detail: null };
   }
-  return 'home';
+  return { page: 'home', detail: null };
 }
 
 function AppShell() {
-  const [currentPage, setCurrentPage] = useState<PublicPage>(() => readPageFromHash());
-  const [selectedTournamentId, setSelectedTournamentId] = useState<string | null>(null);
+  const [route, setRoute] = useState(() => readRouteFromHash());
   const { isAdmin } = useAuth();
   const { settings, dataError } = useEsportsData();
 
   useEffect(() => {
-    const onHashChange = () => setCurrentPage(readPageFromHash());
+    const onHashChange = () => setRoute(readRouteFromHash());
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
   useEffect(() => {
+    const brand = settings.brandName || '4B ESPORTS';
+    if (route.detail) {
+      const labels: Record<DetailKind, string> = {
+        match: 'Match Details',
+        'free-scrim': 'Free Scrim Details',
+        'paid-scrim': 'Paid Scrim Details',
+        room: 'Match Room Details',
+        tournament: 'Tournament Details',
+        announcement: 'Announcement',
+        result: 'Match Result',
+      };
+      document.title = `${labels[route.detail.kind]} – ${brand}`;
+      return;
+    }
     const titles: Record<PublicPage, string> = {
-      home: `${settings.brandName || '4B ESPORTS'} – Free Fire MAX Tournaments & Daily Scrims`,
-      scrims: `Scrims – ${settings.brandName || '4B ESPORTS'}`,
-      rooms: `Match Room Details – ${settings.brandName || '4B ESPORTS'}`,
-      tournaments: `Tournaments – ${settings.brandName || '4B ESPORTS'}`,
-      results: `Results & Leaderboard – ${settings.brandName || '4B ESPORTS'}`,
-      admin: `Admin Console – ${settings.brandName || '4B ESPORTS'}`,
+      home: `${brand} – Free Fire MAX Tournaments & Daily Scrims`,
+      scrims: `Scrims – ${brand}`,
+      rooms: `Match Room Details – ${brand}`,
+      tournaments: `Tournaments – ${brand}`,
+      results: `Results & Leaderboard – ${brand}`,
+      admin: `Admin Console – ${brand}`,
     };
-    document.title = titles[currentPage];
-  }, [currentPage, settings.brandName]);
+    document.title = titles[route.page];
+  }, [route, settings.brandName]);
 
   const navigate = (page: PublicPage) => {
-    if (page !== 'tournaments') {
-      setSelectedTournamentId(null);
-    }
-    setCurrentPage(page);
+    setRoute({ page, detail: null });
     window.location.hash = page === 'home' ? '' : `#${page}`;
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
+
+  const openDetail = (kind: DetailKind, id: string) => {
+    setRoute({ page: DETAIL_PARENT_PAGE[kind], detail: { kind, id } });
+    window.location.hash = buildDetailHash(kind, id);
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   const openTournamentDetail = (id: string) => {
-    setSelectedTournamentId(id);
-    setCurrentPage('tournaments');
-    window.location.hash = '#tournaments';
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    openDetail('tournament', id);
   };
 
   const whatsappHref = buildWhatsappHref(
@@ -71,7 +107,7 @@ function AppShell() {
   return (
     <div className="min-h-screen flex flex-col bg-[#09090b] text-zinc-100">
       <Navbar
-        currentPage={currentPage}
+        currentPage={route.page}
         onNavigate={navigate}
         settings={settings}
         isAdmin={isAdmin}
@@ -84,27 +120,42 @@ function AppShell() {
       )}
 
       <main className="flex-1">
-        {currentPage === 'home' && (
-          <HomePage
+        {route.detail ? (
+          <DetailPage
+            kind={route.detail.kind}
+            id={route.detail.id}
             onNavigate={navigate}
-            onSelectTournament={openTournamentDetail}
+            onOpenDetail={openDetail}
           />
+        ) : (
+          <>
+            {route.page === 'home' && (
+              <HomePage
+                onNavigate={navigate}
+                onSelectTournament={openTournamentDetail}
+                onOpenDetail={openDetail}
+              />
+            )}
+            {route.page === 'scrims' && <ScrimsPage onOpenDetail={openDetail} />}
+            {route.page === 'rooms' && <RoomsPage onOpenDetail={openDetail} />}
+            {route.page === 'tournaments' && (
+              <TournamentsPage
+                selectedId={null}
+                onSelect={(id) => {
+                  if (id) openDetail('tournament', id);
+                  else navigate('tournaments');
+                }}
+              />
+            )}
+            {route.page === 'results' && <ResultsPage onOpenDetail={openDetail} />}
+            {route.page === 'admin' && <AdminPage />}
+          </>
         )}
-        {currentPage === 'scrims' && <ScrimsPage />}
-        {currentPage === 'rooms' && <RoomsPage />}
-        {currentPage === 'tournaments' && (
-          <TournamentsPage
-            selectedId={selectedTournamentId}
-            onSelect={setSelectedTournamentId}
-          />
-        )}
-        {currentPage === 'results' && <ResultsPage />}
-        {currentPage === 'admin' && <AdminPage />}
       </main>
 
       <Footer settings={settings} onNavigate={navigate} />
 
-      {whatsappHref && currentPage !== 'admin' && (
+      {whatsappHref && route.page !== 'admin' && (
         <a
           href={whatsappHref}
           target="_blank"

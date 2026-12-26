@@ -58,6 +58,7 @@ export function AdminRoomsManager({
   });
   const [saving, setSaving] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<RoomDetailItem | null>(null);
+  const [busyDelete, setBusyDelete] = useState(false);
 
   const reset = () => {
     setEditingId(null);
@@ -426,6 +427,7 @@ export function AdminRoomsManager({
                               autoArchive: r.autoArchive,
                               isDemo: r.isDemo,
                             });
+                            window.scrollTo({ top: 0, behavior: 'smooth' });
                           }}
                           aria-label={`Edit ${r.matchName}`}
                           className="p-1.5 bg-zinc-900 border border-white/10 rounded text-zinc-200 cursor-pointer"
@@ -454,10 +456,19 @@ export function AdminRoomsManager({
         open={Boolean(pendingDelete)}
         title="Delete Room Details"
         description={`Delete stored credentials for "${pendingDelete?.matchName}"?`}
+        busy={busyDelete}
         onConfirm={async () => {
           if (pendingDelete) {
-            await deleteCollectionDoc('roomDetails', pendingDelete.id);
-            onNotify('Room deleted.');
+            setBusyDelete(true);
+            try {
+              await deleteCollectionDoc('roomDetails', pendingDelete.id);
+              if (editingId === pendingDelete.id) reset();
+              onNotify('Room deleted.');
+            } catch (err) {
+              onNotify(err instanceof Error ? err.message : 'Failed to delete room.', true);
+            } finally {
+              setBusyDelete(false);
+            }
           }
           setPendingDelete(null);
         }}
@@ -478,6 +489,8 @@ export function AdminScrimsManager({
   const [tab, setTab] = useState<'free' | 'paid'>('free');
   const [editingId, setEditingId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<{ kind: 'free' | 'paid'; id: string; title: string } | null>(null);
+  const [busyDelete, setBusyDelete] = useState(false);
 
   const [freeForm, setFreeForm] = useState({
     title: '',
@@ -509,6 +522,43 @@ export function AdminScrimsManager({
     published: true,
     isDemo: false,
   });
+
+  const resetFreeForm = () => {
+    setEditingId(null);
+    setFreeForm({
+      title: '',
+      date: today,
+      time: '18:30',
+      slots: 48,
+      map: 'Bermuda',
+      format: 'Squad',
+      registrationInstructions: '',
+      status: 'Open',
+      imageUrl: '',
+      published: true,
+      isDemo: false,
+    });
+  };
+
+  const resetPaidForm = () => {
+    setEditingId(null);
+    setPaidForm({
+      title: '',
+      date: today,
+      time: '21:30',
+      entryFee: '₹100 / Squad',
+      prizePool: '₹1,000',
+      prizeDistribution: '',
+      slots: 12,
+      map: 'Purgatory',
+      format: 'Squad',
+      paymentInstructions: '',
+      registrationStatus: 'Open',
+      imageUrl: '',
+      published: true,
+      isDemo: false,
+    });
+  };
 
   const handleSaveFree = async (e: FormEvent) => {
     e.preventDefault();
@@ -617,9 +667,16 @@ export function AdminScrimsManager({
       {tab === 'free' ? (
         <>
           <form onSubmit={handleSaveFree} className="bg-[#111114] border border-white/10 rounded-lg p-6 space-y-4">
-            <h2 className="font-display text-2xl font-bold uppercase text-white">
-              {editingId ? 'Edit Free Scrim' : 'Create Free Scrim'}
-            </h2>
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="font-display text-2xl font-bold uppercase text-white">
+                {editingId ? 'Edit Free Scrim' : 'Create Free Scrim'}
+              </h2>
+              {editingId && (
+                <button type="button" onClick={resetFreeForm} className="text-xs text-zinc-400 hover:text-white cursor-pointer">
+                  Cancel Edit
+                </button>
+              )}
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <label className="md:col-span-2 block space-y-1">
                 <span className="text-xs text-zinc-400">Title *</span>
@@ -699,14 +756,17 @@ export function AdminScrimsManager({
             {freeScrims.map((s) => (
               <div key={s.id} className="bg-[#111114] border border-white/10 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="font-semibold text-white">{s.title}</p>
+                  <p className="font-semibold text-white">
+                    {s.title}
+                    {!s.published && <span className="ml-2 text-[10px] font-mono uppercase text-zinc-500">Draft</span>}
+                  </p>
                   <p className="text-xs font-mono text-zinc-400">{s.date} · {s.time} IST · {s.map} · {s.format} · {s.slots} slots</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <MatchStatusText status={s.status} />
-                  <button type="button" onClick={() => togglePublishField('freeScrims', s.id, !s.published)} className="p-1.5 bg-zinc-900 border border-white/10 rounded text-zinc-300 cursor-pointer">{s.published ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}</button>
-                  <button type="button" onClick={() => { setEditingId(s.id); setFreeForm({ title: s.title, date: s.date, time: s.time, slots: s.slots, map: s.map, format: s.format, registrationInstructions: s.registrationInstructions, status: s.status, imageUrl: s.imageUrls?.[0] || '', published: s.published, isDemo: s.isDemo }); }} className="p-1.5 bg-zinc-900 border border-white/10 rounded text-zinc-200 cursor-pointer"><Edit3 className="w-3.5 h-3.5" /></button>
-                  <button type="button" onClick={() => deleteCollectionDoc('freeScrims', s.id)} className="p-1.5 bg-zinc-900 border border-white/10 rounded text-red-400 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
+                  <button type="button" aria-label={`Toggle publish for ${s.title}`} onClick={() => togglePublishField('freeScrims', s.id, !s.published)} className="p-1.5 bg-zinc-900 border border-white/10 rounded text-zinc-300 cursor-pointer">{s.published ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}</button>
+                  <button type="button" aria-label={`Edit ${s.title}`} onClick={() => { setEditingId(s.id); setFreeForm({ title: s.title, date: s.date, time: s.time, slots: s.slots, map: s.map, format: s.format, registrationInstructions: s.registrationInstructions, status: s.status, imageUrl: s.imageUrls?.[0] || '', published: s.published, isDemo: s.isDemo }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="p-1.5 bg-zinc-900 border border-white/10 rounded text-zinc-200 cursor-pointer"><Edit3 className="w-3.5 h-3.5" /></button>
+                  <button type="button" aria-label={`Delete ${s.title}`} onClick={() => setPendingDelete({ kind: 'free', id: s.id, title: s.title })} className="p-1.5 bg-zinc-900 border border-white/10 rounded text-red-400 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
                 </div>
               </div>
             ))}
@@ -715,9 +775,16 @@ export function AdminScrimsManager({
       ) : (
         <>
           <form onSubmit={handleSavePaid} className="bg-[#111114] border border-white/10 rounded-lg p-6 space-y-4">
-            <h2 className="font-display text-2xl font-bold uppercase text-white">
-              {editingId ? 'Edit Paid Scrim' : 'Create Paid Scrim'}
-            </h2>
+            <div className="flex items-center justify-between gap-4">
+              <h2 className="font-display text-2xl font-bold uppercase text-white">
+                {editingId ? 'Edit Paid Scrim' : 'Create Paid Scrim'}
+              </h2>
+              {editingId && (
+                <button type="button" onClick={resetPaidForm} className="text-xs text-zinc-400 hover:text-white cursor-pointer">
+                  Cancel Edit
+                </button>
+              )}
+            </div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <label className="md:col-span-2 block space-y-1">
                 <span className="text-xs text-zinc-400">Title *</span>
@@ -748,6 +815,12 @@ export function AdminScrimsManager({
               <label className="block space-y-1">
                 <span className="text-xs text-zinc-400">Time (IST)</span>
                 <input type="time" value={paidForm.time} onChange={(e) => setPaidForm((f) => ({ ...f, time: e.target.value }))} className="w-full px-3 py-2 bg-[#0b0b0e] border border-white/10 rounded text-sm text-white" />
+              </label>
+              <label className="block space-y-1">
+                <span className="text-xs text-zinc-400">Format</span>
+                <select value={paidForm.format} onChange={(e) => setPaidForm((f) => ({ ...f, format: e.target.value as MatchFormat }))} className="w-full px-3 py-2 bg-[#0b0b0e] border border-white/10 rounded text-sm text-white">
+                  {MATCH_FORMATS.map((fmt) => <option key={fmt} value={fmt}>{fmt}</option>)}
+                </select>
               </label>
               <div className="md:col-span-3">
                 <MapMultiSelect
@@ -801,20 +874,49 @@ export function AdminScrimsManager({
             {paidScrims.map((s) => (
               <div key={s.id} className="bg-[#111114] border border-white/10 rounded-lg p-4 flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <p className="font-semibold text-white">{s.title}</p>
-                  <p className="text-xs font-mono text-zinc-400">{s.entryFee} → Pool {s.prizePool} · {s.date} {s.time} IST</p>
+                  <p className="font-semibold text-white">
+                    {s.title}
+                    {!s.published && <span className="ml-2 text-[10px] font-mono uppercase text-zinc-500">Draft</span>}
+                  </p>
+                  <p className="text-xs font-mono text-zinc-400">{s.entryFee} → Pool {s.prizePool} · {s.format} · {s.date} {s.time} IST</p>
                 </div>
                 <div className="flex items-center gap-2">
                   <MatchStatusText status={s.registrationStatus} />
-                  <button type="button" onClick={() => togglePublishField('paidScrims', s.id, !s.published)} className="p-1.5 bg-zinc-900 border border-white/10 rounded text-zinc-300 cursor-pointer">{s.published ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}</button>
-                  <button type="button" onClick={() => { setEditingId(s.id); setPaidForm({ title: s.title, date: s.date, time: s.time, entryFee: s.entryFee, prizePool: s.prizePool, prizeDistribution: s.prizeDistribution || '', slots: s.slots, map: s.map, format: s.format, paymentInstructions: s.paymentInstructions, registrationStatus: s.registrationStatus, imageUrl: s.imageUrls?.[0] || '', published: s.published, isDemo: s.isDemo }); }} className="p-1.5 bg-zinc-900 border border-white/10 rounded text-zinc-200 cursor-pointer"><Edit3 className="w-3.5 h-3.5" /></button>
-                  <button type="button" onClick={() => deleteCollectionDoc('paidScrims', s.id)} className="p-1.5 bg-zinc-900 border border-white/10 rounded text-red-400 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
+                  <button type="button" aria-label={`Toggle publish for ${s.title}`} onClick={() => togglePublishField('paidScrims', s.id, !s.published)} className="p-1.5 bg-zinc-900 border border-white/10 rounded text-zinc-300 cursor-pointer">{s.published ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}</button>
+                  <button type="button" aria-label={`Edit ${s.title}`} onClick={() => { setEditingId(s.id); setPaidForm({ title: s.title, date: s.date, time: s.time, entryFee: s.entryFee, prizePool: s.prizePool, prizeDistribution: s.prizeDistribution || '', slots: s.slots, map: s.map, format: s.format, paymentInstructions: s.paymentInstructions, registrationStatus: s.registrationStatus, imageUrl: s.imageUrls?.[0] || '', published: s.published, isDemo: s.isDemo }); window.scrollTo({ top: 0, behavior: 'smooth' }); }} className="p-1.5 bg-zinc-900 border border-white/10 rounded text-zinc-200 cursor-pointer"><Edit3 className="w-3.5 h-3.5" /></button>
+                  <button type="button" aria-label={`Delete ${s.title}`} onClick={() => setPendingDelete({ kind: 'paid', id: s.id, title: s.title })} className="p-1.5 bg-zinc-900 border border-white/10 rounded text-red-400 cursor-pointer"><Trash2 className="w-3.5 h-3.5" /></button>
                 </div>
               </div>
             ))}
           </div>
         </>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title={`Delete ${pendingDelete?.kind === 'paid' ? 'Paid' : 'Free'} Scrim`}
+        description={`Permanently delete "${pendingDelete?.title}"?`}
+        busy={busyDelete}
+        onConfirm={async () => {
+          if (!pendingDelete) return;
+          setBusyDelete(true);
+          try {
+            const col = pendingDelete.kind === 'paid' ? 'paidScrims' : 'freeScrims';
+            await deleteCollectionDoc(col, pendingDelete.id);
+            if (editingId === pendingDelete.id) {
+              if (pendingDelete.kind === 'paid') resetPaidForm();
+              else resetFreeForm();
+            }
+            onNotify('Scrim deleted.');
+          } catch (err) {
+            onNotify(err instanceof Error ? err.message : 'Failed to delete scrim.', true);
+          } finally {
+            setBusyDelete(false);
+            setPendingDelete(null);
+          }
+        }}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   );
 }

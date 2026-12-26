@@ -1,23 +1,27 @@
 import { useMemo, useState } from 'react';
-import { Image as ImageIcon, Search, Trophy, User, X } from 'lucide-react';
+import { ArrowRight, Image as ImageIcon, Search, Trophy, User } from 'lucide-react';
 import { useEsportsData } from '../context/EsportsDataContext';
 import {
   buildLeaderboardFromResults,
+  formatFourBotzPosition,
   formatISTDate,
   matchesMapFilter,
   sortPlayerLeaderboard,
 } from '../utils/esportsUtils';
-import { FREE_FIRE_MAPS, PLAYER_ROLES } from '../types/esports';
+import { FREE_FIRE_MAPS, PLAYER_ROLES, type DetailKind } from '../types/esports';
 import { SafeImage } from '../components/SafeImage';
 import { DemoMarker, EmptyState, SectionHeading } from '../components/UiHelpers';
 
-export function ResultsPage() {
+interface ResultsPageProps {
+  onOpenDetail: (kind: DetailKind, id: string) => void;
+}
+
+export function ResultsPage({ onOpenDetail }: ResultsPageProps) {
   const { results, playerLeaderboard, loading } = useEsportsData();
   const [search, setSearch] = useState('');
   const [mapFilter, setMapFilter] = useState('All');
   const [playerSearch, setPlayerSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState('All');
-  const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const publishedResults = useMemo(
     () => results.filter((r) => r.published),
@@ -45,10 +49,15 @@ export function ResultsPage() {
     const q = search.trim().toLowerCase();
     return publishedResults.filter((r) => {
       if (!matchesMapFilter(r.map, mapFilter)) return false;
+      const pos = formatFourBotzPosition(r) || '';
+      const hasMatchingTeam = r.rankings?.some((row) =>
+        row.teamName.toLowerCase().includes(q)
+      );
       if (
         q &&
         !r.matchTitle.toLowerCase().includes(q) &&
-        !r.winnerTeam.toLowerCase().includes(q)
+        !pos.toLowerCase().includes(q) &&
+        !hasMatchingTeam
       ) {
         return false;
       }
@@ -68,7 +77,7 @@ export function ResultsPage() {
           Results &amp; Leaderboard
         </h1>
         <p className="text-sm text-zinc-400 mt-2 max-w-2xl">
-          Verified match screenshots, winning squads, individual player rankings, and overall 4B ESPORTS standings.
+          Verified match screenshots, 4BOTZ ESPORTS match positions, individual player rankings, and overall 4B ESPORTS standings.
         </p>
       </div>
 
@@ -287,7 +296,7 @@ export function ResultsPage() {
                   type="search"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search team or lobby…"
+                  placeholder="Search lobby or position…"
                   aria-label="Search results"
                   className="pl-9 pr-3 py-2 bg-[#111114] border border-white/10 rounded-md text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:border-red-500"
                 />
@@ -315,16 +324,28 @@ export function ResultsPage() {
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {filtered.map((res) => (
-              <article key={res.id} className="esports-card rounded-lg overflow-hidden flex flex-col">
+              <article
+                key={res.id}
+                role="button"
+                tabIndex={0}
+                onClick={(e) => {
+                  if ((e.target as HTMLElement).closest('a, button')) return;
+                  onOpenDetail('result', res.id);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onOpenDetail('result', res.id);
+                  }
+                }}
+                className="esports-card rounded-lg overflow-hidden flex flex-col cursor-pointer hover:border-orange-500/45 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+              >
                 {res.screenshotUrls && res.screenshotUrls.length > 0 && (
                   <div className="grid grid-cols-2 gap-1 bg-black">
                     {res.screenshotUrls.slice(0, 2).map((url, idx) => (
-                      <button
+                      <div
                         key={`${url}-${idx}`}
-                        type="button"
-                        onClick={() => setLightboxUrl(url)}
-                        aria-label={`Open screenshot ${idx + 1} for ${res.matchTitle}`}
-                        className={`${res.screenshotUrls!.length === 1 ? 'col-span-2' : ''} relative h-48 overflow-hidden group cursor-pointer`}
+                        className={`${res.screenshotUrls!.length === 1 ? 'col-span-2' : ''} relative h-48 overflow-hidden group`}
                       >
                         <SafeImage
                           src={url}
@@ -334,7 +355,7 @@ export function ResultsPage() {
                         <span className="absolute bottom-2 right-2 p-1.5 bg-black/70 text-white rounded opacity-0 group-hover:opacity-100 transition-opacity">
                           <ImageIcon className="w-3.5 h-3.5" />
                         </span>
-                      </button>
+                      </div>
                     ))}
                   </div>
                 )}
@@ -355,8 +376,17 @@ export function ResultsPage() {
                     <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
                       <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-400">
                         <Trophy className="w-4 h-4" />
-                        {res.winnerTeam}
+                        4BOTZ ESPORTS: {formatFourBotzPosition(res) || 'Position not set'}
                       </span>
+                      {typeof res.teamPlacementPts === 'number' && (
+                        <span className="text-xs font-mono text-zinc-300">{res.teamPlacementPts} Pos Pts</span>
+                      )}
+                      {typeof res.teamBooyahs === 'number' && res.teamBooyahs > 0 && (
+                        <span className="text-xs font-mono text-emerald-400">{res.teamBooyahs} Booyah{res.teamBooyahs === 1 ? '' : 's'}</span>
+                      )}
+                      {typeof res.winnerKills === 'number' && res.winnerKills > 0 && (
+                        <span className="text-xs font-mono text-zinc-300">{res.winnerKills} Kills</span>
+                      )}
                       {res.mvpPlayer && (
                         <span className="text-xs text-zinc-400">MVP: {res.mvpPlayer}</span>
                       )}
@@ -370,8 +400,9 @@ export function ResultsPage() {
                           <tr className="text-zinc-500 font-mono uppercase">
                             <th className="py-1.5 text-left">#</th>
                             <th className="py-1.5 text-left">Team</th>
+                            <th className="py-1.5 text-right">Booyah</th>
                             <th className="py-1.5 text-right">Kills</th>
-                            <th className="py-1.5 text-right">Pos</th>
+                            <th className="py-1.5 text-right">Pos Pts</th>
                             <th className="py-1.5 text-right">Total</th>
                           </tr>
                         </thead>
@@ -380,6 +411,9 @@ export function ResultsPage() {
                             <tr key={`${row.rank}-${row.teamName}`}>
                               <td className="py-1.5 font-mono text-zinc-400">{row.rank}</td>
                               <td className="py-1.5 text-zinc-200 font-medium">{row.teamName}</td>
+                              <td className="py-1.5 text-right font-mono text-emerald-400">
+                                {typeof row.booyahs === 'number' ? row.booyahs : row.rank === 1 ? 1 : 0}
+                              </td>
                               <td className="py-1.5 text-right font-mono text-zinc-400">{row.kills}</td>
                               <td className="py-1.5 text-right font-mono text-zinc-400">{row.placementPts}</td>
                               <td className="py-1.5 text-right font-mono font-semibold text-white">{row.totalPts}</td>
@@ -391,37 +425,17 @@ export function ResultsPage() {
                   )}
 
                   {res.notes && (
-                    <p className="text-xs text-zinc-400 border-t border-white/8 pt-3">{res.notes}</p>
+                    <p className="text-xs text-zinc-400 border-t border-white/8 pt-3 line-clamp-2">{res.notes}</p>
                   )}
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-400 mt-auto pt-3 border-t border-white/8">
+                    View Full Result &amp; Images <ArrowRight className="w-3.5 h-3.5" />
+                  </span>
                 </div>
               </article>
             ))}
           </div>
         )}
       </section>
-
-      {lightboxUrl && (
-        <div
-          className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setLightboxUrl(null)}
-        >
-          <button
-            type="button"
-            onClick={() => setLightboxUrl(null)}
-            aria-label="Close screenshot preview"
-            className="absolute top-5 right-5 p-2 bg-zinc-900 border border-white/15 rounded-md text-white hover:bg-red-600 transition-colors cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-          <SafeImage
-            src={lightboxUrl}
-            alt="Full match result screenshot"
-            className="max-w-full max-h-[85vh] object-contain rounded-lg border border-white/15"
-          />
-        </div>
-      )}
     </div>
   );
 }

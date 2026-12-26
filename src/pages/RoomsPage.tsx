@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Check, Clock, Copy, KeyRound, Lock, MapPin, Shield } from 'lucide-react';
+import { ArrowRight, Check, Clock, Copy, KeyRound, Lock, MapPin, Shield } from 'lucide-react';
 import { useEsportsData } from '../context/EsportsDataContext';
+import type { DetailKind } from '../types/esports';
 import {
   computeCountdown,
   formatISTDate,
@@ -11,7 +12,11 @@ import {
 import { SafeImage } from '../components/SafeImage';
 import { DemoMarker, EmptyState, MatchStatusText } from '../components/UiHelpers';
 
-export function RoomsPage() {
+interface RoomsPageProps {
+  onOpenDetail: (kind: DetailKind, id: string) => void;
+}
+
+export function RoomsPage({ onOpenDetail }: RoomsPageProps) {
   const { roomDetails, loading, nowMs } = useEsportsData();
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
@@ -68,7 +73,22 @@ export function RoomsPage() {
               : null;
 
             return (
-              <article key={room.id} className="esports-card rounded-lg overflow-hidden flex flex-col">
+              <article
+                key={room.id}
+                role="button"
+                tabIndex={0}
+                onClick={(e) => {
+                  if ((e.target as HTMLElement).closest('button, a')) return;
+                  onOpenDetail('room', room.id);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onOpenDetail('room', room.id);
+                  }
+                }}
+                className="esports-card rounded-lg overflow-hidden flex flex-col cursor-pointer hover:border-orange-500/45 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+              >
                 {room.imageUrl && (
                   <SafeImage
                     src={room.imageUrl}
@@ -182,6 +202,9 @@ export function RoomsPage() {
                     </div>
                   </div>
                 )}
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-400 pt-2 border-t border-white/8">
+                  View Full Room Details &amp; Image <ArrowRight className="w-3.5 h-3.5" />
+                </span>
                 </div>
               </article>
             );

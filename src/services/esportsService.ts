@@ -1,6 +1,7 @@
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -107,7 +108,8 @@ export async function saveCollectionDoc<T extends { id?: string }>(
     | 'results'
     | 'playerLeaderboard',
   data: Omit<T, 'createdAt' | 'updatedAt' | 'id'>,
-  existingId?: string
+  existingId?: string,
+  removeFields?: string[]
 ): Promise<string> {
   const id = existingId && existingId.trim() ? existingId.trim() : generateDocId(collectionName);
   const path = `${collectionName}/${id}`;
@@ -118,6 +120,13 @@ export async function saveCollectionDoc<T extends { id?: string }>(
       delete clean.ownerId;
       delete clean.createdAt;
       delete clean.id;
+      if (removeFields && removeFields.length > 0) {
+        for (const field of removeFields) {
+          if (!(field in clean)) {
+            clean[field] = deleteField();
+          }
+        }
+      }
       await updateDoc(doc(db, collectionName, id), {
         ...clean,
         updatedAt: serverTimestamp(),
@@ -421,6 +430,41 @@ export async function toggleMediaPublish(item: MediaItem, published: boolean): P
   if (fsAssetId) {
     try {
       await updateDoc(doc(db, 'imageAssets', fsAssetId), { published });
+    } catch (err) {
+      console.warn('Could not sync imageAsset publish flag:', err);
+    }
+  }
+}
+
+export async function updateMediaItemMetadata(
+  item: MediaItem,
+  updates: {
+    title: string;
+    description?: string;
+    category: MediaCategory;
+    linkedEntityType: LinkedEntityType;
+    linkedEntityId?: string;
+    published: boolean;
+  }
+): Promise<void> {
+  const path = `mediaItems/${item.id}`;
+  const payload = {
+    title: updates.title.trim().slice(0, 120) || item.title,
+    description: (updates.description ?? '').trim().slice(0, 400),
+    category: updates.category,
+    linkedEntityType: updates.linkedEntityType,
+    linkedEntityId: (updates.linkedEntityId ?? '').trim().slice(0, 128),
+    published: updates.published,
+  };
+  try {
+    await updateDoc(doc(db, 'mediaItems', item.id), payload);
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, path);
+  }
+  const fsAssetId = extractFirestoreImageId(item.url);
+  if (fsAssetId && updates.published !== item.published) {
+    try {
+      await updateDoc(doc(db, 'imageAssets', fsAssetId), { published: updates.published });
     } catch (err) {
       console.warn('Could not sync imageAsset publish flag:', err);
     }

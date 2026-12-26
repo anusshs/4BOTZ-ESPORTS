@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildDetailHash,
   buildLeaderboardFromResults,
   buildWhatsappHref,
   computeCountdown,
   computeFreeFirePlacementPoints,
   extractFirestoreImageId,
+  formatFourBotzPosition,
   formatISTTime,
   formatMapsList,
   getTodayIST,
@@ -13,7 +15,9 @@ import {
   isAuthorizedAdminEmail,
   isRoomVisibleToPublic,
   matchesMapFilter,
+  parseDetailHash,
   parseMaps,
+  parsePositionRank,
   parseTextWithLinks,
   sanitizeExternalUrl,
   sortPlayerLeaderboard,
@@ -229,4 +233,98 @@ test('parseTextWithLinks converts link shorthand, markdown, and URLs safely', ()
   assert.deepEqual(unsafe, [
     { type: 'text', value: 'Click [link](javascript:alert(1))' },
   ]);
+});
+
+test('4BOTZ ESPORTS position helpers handle direct position, rankings fallback, and leaderboard aggregation', () => {
+  assert.equal(parsePositionRank('#1'), 1);
+  assert.equal(parsePositionRank('2nd Place'), 2);
+  assert.equal(parsePositionRank('no rank'), null);
+  assert.equal(parsePositionRank('99'), null);
+
+  assert.equal(formatFourBotzPosition({ teamPosition: '#3', rankings: [] }), '#3');
+  assert.equal(
+    formatFourBotzPosition({
+      rankings: [
+        { rank: 1, teamName: 'Other Team', kills: 5, placementPts: 12, totalPts: 17 },
+        { rank: 2, teamName: '4BOTZ ESPORTS', kills: 8, placementPts: 9, totalPts: 17 },
+      ],
+    }),
+    '#2'
+  );
+  assert.equal(formatFourBotzPosition({ rankings: [] }), null);
+
+  const board = buildLeaderboardFromResults([
+    {
+      id: 'res-pos',
+      matchTitle: 'Evening Scrim',
+      date: '2026-12-25',
+      map: 'Bermuda',
+      matchType: 'Paid Scrim',
+      teamPosition: '#2',
+      winnerKills: 7,
+      published: true,
+      isDemo: false,
+      ownerId: 'admin',
+    },
+  ]);
+  assert.equal(board.length, 1);
+  assert.equal(board[0].teamName, '4BOTZ ESPORTS');
+  assert.equal(board[0].placementPts, 9);
+  assert.equal(board[0].killPts, 7);
+  assert.equal(board[0].totalPts, 16);
+});
+
+test('detail hash builder and parser handle valid and invalid routes safely', () => {
+  assert.equal(buildDetailHash('result', 'results-123-abc'), '#detail/result/results-123-abc');
+  assert.deepEqual(parseDetailHash('#detail/free-scrim/free-1'), { kind: 'free-scrim', id: 'free-1' });
+  assert.deepEqual(parseDetailHash('#/detail/announcement/ann_42?foo=bar'), { kind: 'announcement', id: 'ann_42' });
+  assert.equal(parseDetailHash('#detail/invalid/abc'), null);
+  assert.equal(parseDetailHash('#detail/result/../secret'), null);
+  assert.equal(parseDetailHash('#scrims'), null);
+});
+
+test('leaderboard respects explicit position points and booyahs on results and ranking rows', () => {
+  const customBoard = buildLeaderboardFromResults([
+    {
+      id: 'res-custom',
+      matchTitle: 'Custom Finals Day 1',
+      date: '2026-12-25',
+      map: 'Bermuda',
+      matchType: 'Tournament',
+      teamPosition: '#2',
+      teamPlacementPts: 15,
+      teamBooyahs: 2,
+      winnerKills: 18,
+      published: true,
+      isDemo: false,
+      ownerId: 'admin',
+    },
+    {
+      id: 'res-multi',
+      matchTitle: 'Custom Finals Day 2',
+      date: '2026-12-26',
+      map: 'Purgatory',
+      matchType: 'Tournament',
+      published: true,
+      isDemo: false,
+      ownerId: 'admin',
+      rankings: [
+        { rank: 2, teamName: '4BOTZ ESPORTS', kills: 9, placementPts: 14, booyahs: 1, totalPts: 23 },
+        { rank: 1, teamName: 'Team Nova', kills: 6, placementPts: 12, booyahs: 0, totalPts: 18 },
+      ],
+    },
+  ]);
+
+  const botz = customBoard.find((r) => r.teamName === '4BOTZ ESPORTS');
+  assert.ok(botz);
+  assert.equal(botz.matchesPlayed, 2);
+  assert.equal(botz.placementPts, 29);
+  assert.equal(botz.killPts, 27);
+  assert.equal(botz.booyahs, 3);
+  assert.equal(botz.totalPts, 56);
+
+  const nova = customBoard.find((r) => r.teamName === 'Team Nova');
+  assert.ok(nova);
+  assert.equal(nova.booyahs, 0);
+  assert.equal(nova.totalPts, 18);
 });

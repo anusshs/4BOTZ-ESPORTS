@@ -276,7 +276,19 @@ export function TournamentsPage({ selectedId, onSelect }: TournamentsPageProps) 
           {filtered.map((t) => (
             <article
               key={t.id}
-              className="esports-card rounded-lg overflow-hidden flex flex-col"
+              role="button"
+              tabIndex={0}
+              onClick={(e) => {
+                if ((e.target as HTMLElement).closest('button, a')) return;
+                onSelect(t.id);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  onSelect(t.id);
+                }
+              }}
+              className="esports-card rounded-lg overflow-hidden flex flex-col cursor-pointer hover:border-orange-500/45 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
             >
               <div className="relative h-48">
                 <SafeImage

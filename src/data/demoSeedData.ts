@@ -209,7 +209,7 @@ export function buildDemoSeedPack(ownerId: string): {
         date: today,
         map: 'Bermuda',
         matchType: 'Free Scrim',
-        winnerTeam: 'DEMO · Redline Squad',
+        teamPosition: '#1',
         winnerKills: 11,
         mvpPlayer: 'DEMO_Striker',
         notes: 'Sample match result demonstrating the points breakdown and gallery format.',

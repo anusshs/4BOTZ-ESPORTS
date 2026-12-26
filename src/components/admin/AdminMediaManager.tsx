@@ -1,10 +1,11 @@
 import { useRef, useState, type DragEvent } from 'react';
-import { Check, Copy, Eye, EyeOff, Trash2, UploadCloud } from 'lucide-react';
+import { Check, Copy, Edit3, Eye, EyeOff, Trash2, UploadCloud, X } from 'lucide-react';
 import { useEsportsData } from '../../context/EsportsDataContext';
 import { useAuth } from '../../context/AuthContext';
 import {
   deleteMediaAsset,
   toggleMediaPublish,
+  updateMediaItemMetadata,
   uploadEsportsImage,
 } from '../../services/esportsService';
 import {
@@ -42,6 +43,46 @@ export function AdminMediaManager({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<MediaItem | null>(null);
   const [busyDelete, setBusyDelete] = useState(false);
+  const [editingItem, setEditingItem] = useState<MediaItem | null>(null);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editForm, setEditForm] = useState({
+    title: '',
+    description: '',
+    category: 'Poster' as MediaCategory,
+    linkedEntityType: 'tournament' as LinkedEntityType,
+    linkedEntityId: '',
+    published: true,
+  });
+
+  const startEditItem = (item: MediaItem) => {
+    setEditingItem(item);
+    setEditForm({
+      title: item.title,
+      description: item.description || '',
+      category: item.category,
+      linkedEntityType: item.linkedEntityType,
+      linkedEntityId: item.linkedEntityId || '',
+      published: item.published,
+    });
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editingItem) return;
+    if (!editForm.title.trim()) {
+      onNotify('Image title is required.', true);
+      return;
+    }
+    setEditSaving(true);
+    try {
+      await updateMediaItemMetadata(editingItem, editForm);
+      onNotify('Media details updated.');
+      setEditingItem(null);
+    } catch (err) {
+      onNotify(err instanceof Error ? err.message : 'Failed to update media item.', true);
+    } finally {
+      setEditSaving(false);
+    }
+  };
 
   const pickFile = (file: File | null) => {
     setError(null);
@@ -312,54 +353,152 @@ export function AdminMediaManager({
                   className="w-full h-40 object-cover"
                 />
                 <div className="p-4 flex-1 flex flex-col gap-2">
-                  <div className="flex items-center justify-between text-xs font-mono text-zinc-400">
-                    <span>{item.category} · {item.linkedEntityType}</span>
-                    <span className={item.published ? 'text-emerald-400' : 'text-amber-400'}>
-                      {item.published ? 'Published' : 'Private'}
-                    </span>
-                  </div>
-                  <p className="text-sm font-semibold text-white truncate">{item.title}</p>
-                  {item.description && (
-                    <p className="text-xs text-zinc-400 line-clamp-2">{item.description}</p>
-                  )}
-                  <div className="mt-auto pt-3 border-t border-white/8 flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => copyUrl(item.url, item.id)}
-                      className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-white rounded cursor-pointer"
-                    >
-                      {copiedId === item.id ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-emerald-400" />
-                          Copied
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5" />
-                          Copy URL
-                        </>
+                  {editingItem?.id === item.id ? (
+                    <div className="space-y-2.5 flex-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-mono uppercase text-orange-400 font-semibold">Edit Details</span>
+                        <button
+                          type="button"
+                          onClick={() => setEditingItem(null)}
+                          aria-label="Cancel media edit"
+                          className="text-zinc-400 hover:text-white cursor-pointer"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                      <input
+                        type="text"
+                        value={editForm.title}
+                        onChange={(e) => setEditForm((f) => ({ ...f, title: e.target.value }))}
+                        placeholder="Title"
+                        aria-label="Edit image title"
+                        className="w-full px-2.5 py-1.5 bg-[#0b0b0e] border border-white/10 rounded text-xs text-white"
+                      />
+                      <div className="grid grid-cols-2 gap-2">
+                        <select
+                          value={editForm.category}
+                          onChange={(e) => setEditForm((f) => ({ ...f, category: e.target.value as MediaCategory }))}
+                          aria-label="Edit image category"
+                          className="px-2 py-1.5 bg-[#0b0b0e] border border-white/10 rounded text-xs text-white"
+                        >
+                          {MEDIA_CATEGORIES.map((c) => (
+                            <option key={c} value={c}>{c}</option>
+                          ))}
+                        </select>
+                        <select
+                          value={editForm.linkedEntityType}
+                          onChange={(e) => setEditForm((f) => ({ ...f, linkedEntityType: e.target.value as LinkedEntityType }))}
+                          aria-label="Edit linked type"
+                          className="px-2 py-1.5 bg-[#0b0b0e] border border-white/10 rounded text-xs text-white"
+                        >
+                          {LINKED_ENTITY_TYPES.map((t) => (
+                            <option key={t} value={t}>{t}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <input
+                        type="text"
+                        value={editForm.linkedEntityId}
+                        onChange={(e) => setEditForm((f) => ({ ...f, linkedEntityId: e.target.value }))}
+                        placeholder="Reference ID (optional)"
+                        aria-label="Edit reference ID"
+                        className="w-full px-2.5 py-1.5 bg-[#0b0b0e] border border-white/10 rounded text-xs text-white"
+                      />
+                      <input
+                        type="text"
+                        value={editForm.description}
+                        onChange={(e) => setEditForm((f) => ({ ...f, description: e.target.value }))}
+                        placeholder="Description (optional)"
+                        aria-label="Edit image description"
+                        className="w-full px-2.5 py-1.5 bg-[#0b0b0e] border border-white/10 rounded text-xs text-white"
+                      />
+                      <label className="inline-flex items-center gap-2 text-xs text-zinc-300 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={editForm.published}
+                          onChange={(e) => setEditForm((f) => ({ ...f, published: e.target.checked }))}
+                          className="accent-red-600"
+                        />
+                        Published
+                      </label>
+                      <div className="flex items-center gap-2 pt-1">
+                        <button
+                          type="button"
+                          disabled={editSaving}
+                          onClick={handleSaveEdit}
+                          className="flex-1 px-2.5 py-1.5 text-xs font-semibold bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white rounded cursor-pointer"
+                        >
+                          {editSaving ? 'Saving…' : 'Save'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingItem(null)}
+                          className="px-2.5 py-1.5 text-xs bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between text-xs font-mono text-zinc-400">
+                        <span>{item.category} · {item.linkedEntityType}</span>
+                        <span className={item.published ? 'text-emerald-400' : 'text-amber-400'}>
+                          {item.published ? 'Published' : 'Private'}
+                        </span>
+                      </div>
+                      <p className="text-sm font-semibold text-white truncate">{item.title}</p>
+                      {item.description && (
+                        <p className="text-xs text-zinc-400 line-clamp-2">{item.description}</p>
                       )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        await toggleMediaPublish(item, !item.published);
-                        onNotify(`Marked "${item.title}" as ${item.published ? 'private' : 'published'}.`);
-                      }}
-                      aria-label={`Toggle publish for ${item.title}`}
-                      className="p-1.5 bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded text-zinc-300 cursor-pointer"
-                    >
-                      {item.published ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPendingDelete(item)}
-                      aria-label={`Delete ${item.title}`}
-                      className="p-1.5 bg-zinc-900 hover:bg-red-600/20 border border-white/10 rounded text-red-400 cursor-pointer"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                      <div className="mt-auto pt-3 border-t border-white/8 flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => copyUrl(item.url, item.id)}
+                          className="flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 text-xs font-medium bg-zinc-800 hover:bg-zinc-700 text-white rounded cursor-pointer"
+                        >
+                          {copiedId === item.id ? (
+                            <>
+                              <Check className="w-3.5 h-3.5 text-emerald-400" />
+                              Copied
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="w-3.5 h-3.5" />
+                              Copy URL
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => startEditItem(item)}
+                          aria-label={`Edit ${item.title}`}
+                          className="p-1.5 bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded text-zinc-200 cursor-pointer"
+                        >
+                          <Edit3 className="w-4 h-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            await toggleMediaPublish(item, !item.published);
+                            onNotify(`Marked "${item.title}" as ${item.published ? 'private' : 'published'}.`);
+                          }}
+                          aria-label={`Toggle publish for ${item.title}`}
+                          className="p-1.5 bg-zinc-900 hover:bg-zinc-800 border border-white/10 rounded text-zinc-300 cursor-pointer"
+                        >
+                          {item.published ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPendingDelete(item)}
+                          aria-label={`Delete ${item.title}`}
+                          className="p-1.5 bg-zinc-900 hover:bg-red-600/20 border border-white/10 rounded text-red-400 cursor-pointer"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </>
+                  )}
                 </div>
               </div>
             ))}

@@ -231,15 +231,18 @@ service cloud.firestore {
     }
 
     function isValidResult(data) {
-      return data.keys().hasAll(['matchTitle', 'date', 'map', 'matchType', 'winnerTeam', 'published', 'isDemo', 'ownerId', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['matchTitle', 'matchId', 'tournamentId', 'date', 'map', 'matchType', 'winnerTeam', 'winnerKills', 'mvpPlayer', 'notes', 'rankings', 'screenshotUrls', 'published', 'isDemo', 'ownerId', 'createdAt', 'updatedAt'])
+      return data.keys().hasAll(['matchTitle', 'date', 'map', 'matchType', 'published', 'isDemo', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['matchTitle', 'matchId', 'tournamentId', 'date', 'map', 'matchType', 'winnerTeam', 'teamPosition', 'teamPlacementPts', 'teamBooyahs', 'winnerKills', 'mvpPlayer', 'notes', 'rankings', 'screenshotUrls', 'published', 'isDemo', 'ownerId', 'createdAt', 'updatedAt'])
         && data.matchTitle is string && data.matchTitle.size() >= 2 && data.matchTitle.size() <= 140
         && isOptString(data, 'matchId', 128)
         && isOptString(data, 'tournamentId', 128)
         && isValidDateStr(data.date)
         && isValidMap(data.map)
         && isValidMatchType(data.matchType)
-        && data.winnerTeam is string && data.winnerTeam.size() >= 1 && data.winnerTeam.size() <= 100
+        && isOptString(data, 'winnerTeam', 100)
+        && isOptString(data, 'teamPosition', 40)
+        && (!('teamPlacementPts' in data) || (data.teamPlacementPts is number && data.teamPlacementPts >= 0 && data.teamPlacementPts <= 500))
+        && (!('teamBooyahs' in data) || (data.teamBooyahs is number && data.teamBooyahs >= 0 && data.teamBooyahs <= 100))
         && (!('winnerKills' in data) || (data.winnerKills is number && data.winnerKills >= 0 && data.winnerKills <= 100))
         && isOptString(data, 'mvpPlayer', 100)
         && isOptString(data, 'notes', 1000)
@@ -493,7 +496,7 @@ service cloud.firestore {
         && incoming().ownerId == existing().ownerId
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['matchTitle', 'matchId', 'tournamentId', 'date', 'map', 'matchType', 'winnerTeam', 'winnerKills', 'mvpPlayer', 'notes', 'rankings', 'screenshotUrls', 'published', 'isDemo', 'updatedAt']);
+        && incoming().diff(existing()).affectedKeys().hasOnly(['matchTitle', 'matchId', 'tournamentId', 'date', 'map', 'matchType', 'winnerTeam', 'teamPosition', 'teamPlacementPts', 'teamBooyahs', 'winnerKills', 'mvpPlayer', 'notes', 'rankings', 'screenshotUrls', 'published', 'isDemo', 'updatedAt']);
       allow delete: if isValidId(resultId) && isAdmin();
     }
 

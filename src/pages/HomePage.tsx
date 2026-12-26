@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { ArrowRight, Calendar, Clock, MapPin, Pin, Search, Trophy, User, Users } from 'lucide-react';
 import { useEsportsData } from '../context/EsportsDataContext';
-import type { PublicPage } from '../types/esports';
+import type { DetailKind, PublicPage } from '../types/esports';
 import {
+  formatFourBotzPosition,
   formatISTDate,
   formatISTTime,
   getCurrentISTTimeLabel,
@@ -16,9 +17,10 @@ import { DemoMarker, EmptyState, MatchStatusText, SectionHeading } from '../comp
 interface HomePageProps {
   onNavigate: (page: PublicPage) => void;
   onSelectTournament?: (id: string) => void;
+  onOpenDetail: (kind: DetailKind, id: string) => void;
 }
 
-export function HomePage({ onNavigate, onSelectTournament }: HomePageProps) {
+export function HomePage({ onNavigate, onSelectTournament, onOpenDetail }: HomePageProps) {
   const {
     matches,
     freeScrims,
@@ -92,6 +94,11 @@ export function HomePage({ onNavigate, onSelectTournament }: HomePageProps) {
     [playerLeaderboard]
   );
 
+  const publishedResultsCount = useMemo(
+    () => results.filter((r) => r.published).length,
+    [results]
+  );
+
   const activeScrimCount =
     freeScrims.filter((s) => s.published && s.status !== 'Closed').length +
     paidScrims.filter((s) => s.published && s.registrationStatus !== 'Closed').length;
@@ -159,37 +166,79 @@ export function HomePage({ onNavigate, onSelectTournament }: HomePageProps) {
           </div>
 
           {/* Live highlight strip */}
-          <div className="mt-12 grid grid-cols-2 lg:grid-cols-4 border-t border-b border-white/10 divide-y lg:divide-y-0 lg:divide-x divide-white/10 bg-[#0d0d11]/75 backdrop-blur-sm">
-            <div className="p-5">
-              <p className="text-xs text-zinc-400 uppercase tracking-wider">Today&apos;s Matches</p>
+          <div className="mt-12 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 border-t border-b border-white/10 divide-y lg:divide-y-0 lg:divide-x divide-white/10 bg-[#0d0d11]/75 backdrop-blur-sm">
+            <button
+              type="button"
+              onClick={() => onNavigate('rooms')}
+              className="group p-5 text-left hover:bg-white/[0.04] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-400"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-zinc-400 group-hover:text-zinc-200 uppercase tracking-wider transition-colors">Today&apos;s Matches</p>
+                <ArrowRight className="w-3.5 h-3.5 text-zinc-600 group-hover:text-orange-400 transition-colors shrink-0" />
+              </div>
               <p className="font-mono text-2xl font-semibold text-white mt-1 tabular-nums">
                 {todaysMatches.length}
               </p>
               <p className="text-xs text-zinc-500 mt-1">{formatISTDate(todayIst)}</p>
-            </div>
-            <div className="p-5">
-              <p className="text-xs text-zinc-400 uppercase tracking-wider">Live Now</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('rooms')}
+              className="group p-5 text-left hover:bg-white/[0.04] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-400"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-zinc-400 group-hover:text-zinc-200 uppercase tracking-wider transition-colors">Live Now</p>
+                <ArrowRight className="w-3.5 h-3.5 text-zinc-600 group-hover:text-orange-400 transition-colors shrink-0" />
+              </div>
               <p className="font-mono text-2xl font-semibold text-red-400 mt-1 tabular-nums">
                 {liveMatches.length}
               </p>
               <p className="text-xs text-zinc-500 mt-1">
                 {liveMatches[0] ? liveMatches[0].map : 'Standby for next lobby'}
               </p>
-            </div>
-            <div className="p-5">
-              <p className="text-xs text-zinc-400 uppercase tracking-wider">Open Scrims</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('scrims')}
+              className="group p-5 text-left hover:bg-white/[0.04] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-400"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-zinc-400 group-hover:text-zinc-200 uppercase tracking-wider transition-colors">Open Scrims</p>
+                <ArrowRight className="w-3.5 h-3.5 text-zinc-600 group-hover:text-orange-400 transition-colors shrink-0" />
+              </div>
               <p className="font-mono text-2xl font-semibold text-orange-400 mt-1 tabular-nums">
                 {activeScrimCount}
               </p>
               <p className="text-xs text-zinc-500 mt-1">Free &amp; Paid lobbies</p>
-            </div>
-            <div className="p-5">
-              <p className="text-xs text-zinc-400 uppercase tracking-wider">Active Tournaments</p>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('tournaments')}
+              className="group p-5 text-left hover:bg-white/[0.04] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-400"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-zinc-400 group-hover:text-zinc-200 uppercase tracking-wider transition-colors">Active Tournaments</p>
+                <ArrowRight className="w-3.5 h-3.5 text-zinc-600 group-hover:text-orange-400 transition-colors shrink-0" />
+              </div>
               <p className="font-mono text-2xl font-semibold text-white mt-1 tabular-nums">
                 {activeTournaments.length}
               </p>
               <p className="text-xs text-zinc-500 mt-1">Upcoming &amp; Ongoing</p>
-            </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('results')}
+              className="group p-5 text-left hover:bg-white/[0.04] transition-colors cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-400 col-span-2 sm:col-span-1"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs text-zinc-400 group-hover:text-zinc-200 uppercase tracking-wider transition-colors">Results</p>
+                <ArrowRight className="w-3.5 h-3.5 text-zinc-600 group-hover:text-orange-400 transition-colors shrink-0" />
+              </div>
+              <p className="font-mono text-2xl font-semibold text-emerald-400 mt-1 tabular-nums">
+                {publishedResultsCount}
+              </p>
+              <p className="text-xs text-zinc-500 mt-1">4BOTZ positions &amp; stats</p>
+            </button>
           </div>
         </div>
       </section>
@@ -426,7 +475,19 @@ export function HomePage({ onNavigate, onSelectTournament }: HomePageProps) {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {todaysMatches.map((match) => (
-              <article key={match.id} className="esports-card rounded-lg p-5 flex flex-col">
+              <article
+                key={match.id}
+                role="button"
+                tabIndex={0}
+                onClick={() => onOpenDetail('match', match.id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onOpenDetail('match', match.id);
+                  }
+                }}
+                className="esports-card rounded-lg p-5 flex flex-col text-left cursor-pointer hover:border-orange-500/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+              >
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">
                     <span>Match {match.matchNumber}</span>
@@ -506,7 +567,19 @@ export function HomePage({ onNavigate, onSelectTournament }: HomePageProps) {
               </thead>
               <tbody className="divide-y divide-white/6 text-sm">
                 {upcomingMatches.map((m) => (
-                  <tr key={m.id} className="hover:bg-white/[0.025] transition-colors">
+                  <tr
+                    key={m.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => onOpenDetail('match', m.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onOpenDetail('match', m.id);
+                      }
+                    }}
+                    className="hover:bg-white/[0.04] transition-colors cursor-pointer"
+                  >
                     <td className="py-3.5 px-4 font-medium text-white">
                       <span className="font-mono text-xs text-zinc-500 mr-2">{m.matchNumber}</span>
                       {m.title}
@@ -548,7 +621,16 @@ export function HomePage({ onNavigate, onSelectTournament }: HomePageProps) {
               {publishedAnnouncements.map((ann) => (
                 <article
                   key={ann.id}
-                  className={`esports-card rounded-lg overflow-hidden ${
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => onOpenDetail('announcement', ann.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onOpenDetail('announcement', ann.id);
+                    }
+                  }}
+                  className={`esports-card rounded-lg overflow-hidden cursor-pointer hover:border-orange-500/45 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400 ${
                     ann.pinned ? 'border-orange-500/35' : ''
                   }`}
                 >
@@ -574,6 +656,9 @@ export function HomePage({ onNavigate, onSelectTournament }: HomePageProps) {
                     <p className="text-sm text-zinc-400 leading-relaxed whitespace-pre-line line-clamp-3">
                       {ann.body}
                     </p>
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-orange-400 mt-3">
+                      Read Full Post <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
                   </div>
                 </article>
               ))}
@@ -584,7 +669,7 @@ export function HomePage({ onNavigate, onSelectTournament }: HomePageProps) {
         <div className="lg:col-span-7">
           <SectionHeading
             title="Latest Results"
-            subtitle="Recently completed lobbies and winning squads"
+            subtitle="Recently completed lobbies and 4BOTZ ESPORTS positions"
             action={
               <button
                 type="button"
@@ -598,14 +683,25 @@ export function HomePage({ onNavigate, onSelectTournament }: HomePageProps) {
           {latestResults.length === 0 ? (
             <EmptyState
               title="No Match Results Published"
-              description="Winner rankings and result screenshots will be displayed here once matches conclude."
+              description="4BOTZ ESPORTS match positions and result screenshots will be displayed here once matches conclude."
             />
           ) : (
             <div className="space-y-4">
-              {latestResults.map((res) => (
+              {latestResults.map((res) => {
+                const position = formatFourBotzPosition(res);
+                return (
                 <article
                   key={res.id}
-                  className="esports-card rounded-lg overflow-hidden grid grid-cols-1 sm:grid-cols-12"
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => onOpenDetail('result', res.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onOpenDetail('result', res.id);
+                    }
+                  }}
+                  className="esports-card rounded-lg overflow-hidden grid grid-cols-1 sm:grid-cols-12 cursor-pointer hover:border-orange-500/45 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
                 >
                   {res.screenshotUrls && res.screenshotUrls[0] && (
                     <div className="sm:col-span-5 h-44 sm:h-auto">
@@ -629,28 +725,44 @@ export function HomePage({ onNavigate, onSelectTournament }: HomePageProps) {
                       <h3 className="text-lg font-semibold text-white">{res.matchTitle}</h3>
                       <div className="mt-3 flex items-center gap-2 text-sm text-emerald-400 font-semibold">
                         <Trophy className="w-4 h-4 shrink-0" />
-                        <span>Winner: {res.winnerTeam}</span>
+                        <span>
+                          4BOTZ ESPORTS: {position || 'Position not set'}
+                        </span>
                       </div>
-                      {res.mvpPlayer && (
+                      {(res.mvpPlayer || (typeof res.winnerKills === 'number' && res.winnerKills > 0)) && (
                         <p className="text-xs text-zinc-400 mt-1">
-                          MVP: <span className="text-zinc-200">{res.mvpPlayer}</span>
-                          {typeof res.winnerKills === 'number' && ` · ${res.winnerKills} Team Kills`}
+                          {res.mvpPlayer && (
+                            <>
+                              MVP: <span className="text-zinc-200">{res.mvpPlayer}</span>
+                            </>
+                          )}
+                          {res.mvpPlayer && typeof res.winnerKills === 'number' && res.winnerKills > 0 && ' · '}
+                          {typeof res.winnerKills === 'number' && res.winnerKills > 0 && `${res.winnerKills} Team Kills`}
                         </p>
                       )}
                     </div>
 
-                    {res.tournamentId && onSelectTournament && (
-                      <button
-                        type="button"
-                        onClick={() => onSelectTournament(res.tournamentId!)}
-                        className="mt-4 text-xs font-semibold text-orange-400 hover:text-orange-300 self-start cursor-pointer"
-                      >
-                        View Tournament Details →
-                      </button>
-                    )}
+                    <div className="mt-4 flex flex-wrap items-center gap-4">
+                      <span className="text-xs font-semibold text-orange-400 inline-flex items-center gap-1">
+                        View Full Result <ArrowRight className="w-3.5 h-3.5" />
+                      </span>
+                      {res.tournamentId && onSelectTournament && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onSelectTournament(res.tournamentId!);
+                          }}
+                          className="text-xs font-semibold text-zinc-400 hover:text-orange-300 cursor-pointer"
+                        >
+                          Tournament Details →
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </article>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

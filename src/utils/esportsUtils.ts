@@ -1,6 +1,7 @@
 import {
   ADMIN_EMAIL,
   FREE_FIRE_MAPS,
+  type DetailKind,
   type FreeFireMap,
   type MatchItem,
   type PlayerLeaderboardEntry,
@@ -125,14 +126,71 @@ export function isRoomReleased(room: RoomDetailItem, nowMs: number = Date.now())
   return nowMs >= releaseMs;
 }
 
+export function parsePositionRank(position?: string | null): number | null {
+  if (!position) return null;
+  const match = position.match(/\d+/);
+  if (!match) return null;
+  const num = Number(match[0]);
+  if (!Number.isInteger(num) || num < 1 || num > 24) return null;
+  return num;
+}
+
+export function formatFourBotzPosition(
+  result: Pick<ResultItem, 'teamPosition' | 'rankings'>
+): string | null {
+  const direct = result.teamPosition?.trim();
+  if (direct) return direct;
+  const fromRankings = result.rankings?.find((row) =>
+    /4\s*b(otz)?/i.test(row.teamName)
+  );
+  if (fromRankings) return `#${fromRankings.rank}`;
+  return null;
+}
+
 export function buildLeaderboardFromResults(results: ResultItem[]): PointsTableRow[] {
   const map = new Map<string, PointsTableRow>();
   for (const res of results) {
+    const parsedRank = parsePositionRank(res.teamPosition);
+    const useFourBotzFallback =
+      parsedRank !== null ||
+      typeof res.teamPlacementPts === 'number' ||
+      typeof res.teamBooyahs === 'number' ||
+      (!res.winnerTeam && typeof res.winnerKills === 'number' && res.winnerKills > 0);
+    const fallbackPlacement =
+      typeof res.teamPlacementPts === 'number'
+        ? res.teamPlacementPts
+        : parsedRank !== null
+          ? computeFreeFirePlacementPoints(parsedRank)
+          : 0;
+    const fallbackBooyahs =
+      typeof res.teamBooyahs === 'number'
+        ? res.teamBooyahs
+        : parsedRank === 1
+          ? 1
+          : 0;
+    const fallbackKills = res.winnerKills ?? 0;
+
     const rows = res.rankings && res.rankings.length > 0
       ? res.rankings
-      : res.winnerTeam
-        ? [{ rank: 1, teamName: res.winnerTeam, kills: res.winnerKills ?? 0, placementPts: 12, totalPts: 12 + (res.winnerKills ?? 0) }]
-        : [];
+      : useFourBotzFallback
+        ? [{
+            rank: parsedRank ?? (fallbackBooyahs > 0 ? 1 : 0),
+            teamName: '4BOTZ ESPORTS',
+            kills: fallbackKills,
+            placementPts: fallbackPlacement,
+            booyahs: fallbackBooyahs,
+            totalPts: fallbackPlacement + fallbackKills,
+          }]
+        : res.winnerTeam
+          ? [{
+              rank: 1,
+              teamName: res.winnerTeam,
+              kills: fallbackKills,
+              placementPts: 12,
+              booyahs: 1,
+              totalPts: 12 + fallbackKills,
+            }]
+          : [];
     for (const row of rows) {
       const key = row.teamName.trim().toLowerCase();
       if (!key) continue;
@@ -146,7 +204,12 @@ export function buildLeaderboardFromResults(results: ResultItem[]): PointsTableR
         totalPts: 0,
       };
       existing.matchesPlayed += 1;
-      if (row.rank === 1) existing.booyahs += 1;
+      existing.booyahs +=
+        typeof row.booyahs === 'number'
+          ? row.booyahs
+          : row.rank === 1
+            ? 1
+            : 0;
       existing.placementPts += row.placementPts;
       existing.killPts += row.kills;
       existing.totalPts += row.totalPts;
@@ -400,4 +463,33 @@ export function parseTextWithLinks(text: string): TextLinkSegment[] {
     pushText(text.slice(lastIndex));
   }
   return segments;
+}
+
+const VALID_DETAIL_KINDS: readonly DetailKind[] = [
+  'match',
+  'free-scrim',
+  'paid-scrim',
+  'room',
+  'tournament',
+  'announcement',
+  'result',
+];
+
+export function buildDetailHash(kind: DetailKind, id: string): string {
+  return `#detail/${kind}/${encodeURIComponent(id)}`;
+}
+
+export function parseDetailHash(hash: string): { kind: DetailKind; id: string } | null {
+  const cleaned = hash.replace(/^#\/?/, '').split('?')[0];
+  const parts = cleaned.split('/');
+  if (parts.length !== 3 || parts[0].toLowerCase() !== 'detail') return null;
+  const kind = parts[1].toLowerCase() as DetailKind;
+  if (!VALID_DETAIL_KINDS.includes(kind)) return null;
+  try {
+    const id = decodeURIComponent(parts[2]).trim();
+    if (!id || id.length > 128 || !/^[a-zA-Z0-9_-]+$/.test(id)) return null;
+    return { kind, id };
+  } catch {
+    return null;
+  }
 }

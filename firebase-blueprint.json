@@ -187,7 +187,10 @@
         "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
         "map": { "type": "string", "enum": ["Bermuda", "Bermuda Remastered", "Purgatory", "Kalahari", "Alpine", "NeXTerra"] },
         "matchType": { "type": "string", "enum": ["Free Scrim", "Paid Scrim", "Tournament", "Custom"] },
-        "winnerTeam": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "winnerTeam": { "type": "string", "maxLength": 100 },
+        "teamPosition": { "type": "string", "maxLength": 40 },
+        "teamPlacementPts": { "type": "number" },
+        "teamBooyahs": { "type": "number" },
         "winnerKills": { "type": "number" },
         "mvpPlayer": { "type": "string", "maxLength": 100 },
         "notes": { "type": "string", "maxLength": 1000 },
@@ -199,7 +202,7 @@
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
-      "required": ["matchTitle", "date", "map", "matchType", "winnerTeam", "published", "isDemo", "ownerId", "createdAt", "updatedAt"]
+      "required": ["matchTitle", "date", "map", "matchType", "published", "isDemo", "ownerId", "createdAt", "updatedAt"]
     },
     "MediaItem": {
       "title": "MediaItem",

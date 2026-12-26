@@ -33,6 +33,7 @@ export interface RankingRow {
   teamName: string;
   kills: number;
   placementPts: number;
+  booyahs?: number;
   totalPts: number;
 }
 
@@ -175,7 +176,10 @@ export interface ResultItem {
   date: string;
   map: string; // Single or comma-separated FreeFireMap names
   matchType: MatchType;
-  winnerTeam: string;
+  winnerTeam?: string;
+  teamPosition?: string;
+  teamPlacementPts?: number;
+  teamBooyahs?: number;
   winnerKills?: number;
   mvpPlayer?: string;
   notes?: string;
@@ -247,6 +251,15 @@ export type PublicPage =
   | 'tournaments'
   | 'results'
   | 'admin';
+
+export type DetailKind =
+  | 'match'
+  | 'free-scrim'
+  | 'paid-scrim'
+  | 'room'
+  | 'tournament'
+  | 'announcement'
+  | 'result';
 
 export const ADMIN_EMAIL = 'anusshs5@gmail.com';
 

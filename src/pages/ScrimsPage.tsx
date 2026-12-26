@@ -1,14 +1,18 @@
 import { useMemo, useState } from 'react';
-import { Calendar, Clock, MapPin, Search, ShieldCheck, Users } from 'lucide-react';
+import { ArrowRight, Calendar, Clock, MapPin, Search, ShieldCheck, Users } from 'lucide-react';
 import { useEsportsData } from '../context/EsportsDataContext';
 import { formatISTDate, formatISTTime } from '../utils/esportsUtils';
 import { BRAND_ASSETS } from '../data/demoSeedData';
-import { MATCH_FORMATS } from '../types/esports';
+import { MATCH_FORMATS, type DetailKind } from '../types/esports';
 import { SafeImage } from '../components/SafeImage';
 import { LinkifiedText } from '../components/LinkifiedText';
 import { DemoMarker, EmptyState, MatchStatusText } from '../components/UiHelpers';
 
-export function ScrimsPage() {
+interface ScrimsPageProps {
+  onOpenDetail: (kind: DetailKind, id: string) => void;
+}
+
+export function ScrimsPage({ onOpenDetail }: ScrimsPageProps) {
   const { freeScrims, paidScrims, loading } = useEsportsData();
   const [category, setCategory] = useState<'free' | 'paid'>('free');
   const [search, setSearch] = useState('');
@@ -151,7 +155,22 @@ export function ScrimsPage() {
                   ? BRAND_ASSETS.freeScrimsEsports
                   : rawImg;
               return (
-                <article key={scrim.id} className="esports-card rounded-lg overflow-hidden flex flex-col">
+                <article
+                  key={scrim.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement).closest('a, button')) return;
+                    onOpenDetail('free-scrim', scrim.id);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onOpenDetail('free-scrim', scrim.id);
+                    }
+                  }}
+                  className="esports-card rounded-lg overflow-hidden flex flex-col cursor-pointer hover:border-orange-500/45 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+                >
                   <SafeImage
                     src={coverSrc}
                     alt={scrim.title}
@@ -193,6 +212,9 @@ export function ScrimsPage() {
                     <p className="text-sm text-zinc-300 whitespace-pre-line leading-relaxed flex-1">
                       <LinkifiedText text={scrim.registrationInstructions} />
                     </p>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-400 mt-4 pt-3 border-t border-white/8">
+                      View Full Details &amp; Image <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
                   </div>
                 </article>
               );
@@ -221,7 +243,22 @@ export function ScrimsPage() {
                   ? BRAND_ASSETS.paidScrimsEsports
                   : rawImg;
               return (
-                <article key={scrim.id} className="esports-card rounded-lg overflow-hidden flex flex-col">
+                <article
+                  key={scrim.id}
+                  role="button"
+                  tabIndex={0}
+                  onClick={(e) => {
+                    if ((e.target as HTMLElement).closest('a, button')) return;
+                    onOpenDetail('paid-scrim', scrim.id);
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onOpenDetail('paid-scrim', scrim.id);
+                    }
+                  }}
+                  className="esports-card rounded-lg overflow-hidden flex flex-col cursor-pointer hover:border-orange-500/45 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-400"
+                >
                   <SafeImage
                     src={coverSrc}
                     alt={scrim.title}
@@ -280,6 +317,9 @@ export function ScrimsPage() {
                         <LinkifiedText text={scrim.paymentInstructions} />
                       </p>
                     </div>
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-orange-400 mt-4 pt-3 border-t border-white/8">
+                      View Full Details &amp; Image <ArrowRight className="w-3.5 h-3.5" />
+                    </span>
                   </div>
                 </article>
               );

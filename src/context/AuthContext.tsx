@@ -100,7 +100,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Sign-in failed.';
-      if (!msg.includes('popup-closed-by-user')) {
+      if (msg.includes('auth/unauthorized-domain')) {
+        setAuthError(
+          `Sign-in is blocked because "${window.location.hostname}" is not yet in Firebase Authentication → Settings → Authorized domains.`
+        );
+      } else if (!msg.includes('popup-closed-by-user')) {
         setAuthError(msg);
       }
     } finally {
